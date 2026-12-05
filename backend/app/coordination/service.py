@@ -178,6 +178,11 @@ class Workflow:
 
     def candidates(self, request: BloodRequest) -> list[DonorProfile]:
         self.shortage(request)
+        return self.rank_candidates(request)
+
+    def rank_candidates(self, request: BloodRequest) -> list[DonorProfile]:
+        self.staff_request(request.id)
+        self.verified(request)
         hospital = found(self.repos.hospitals.get(request.hospital_id))
         contacted = {item.donor_id for item in self.repos.invitations.find(lambda item: item.request_id == request.id)}
         donors = self.repos.donors.find(lambda donor: donor.id not in contacted and donor.can_receive_outreach
@@ -185,14 +190,15 @@ class Workflow:
             and potential_match(request.component, donor.blood_group_label, request.blood_group_label))
         return sorted(donors, key=lambda donor: (donor.blood_group_label != request.blood_group_label, donor.id))
 
-    def create_plan(self, request_id: UUID) -> Plan:
+    def create_plan(self, request_id: UUID, candidate_id: UUID | None = None) -> Plan:
         request = self.staff_request(request_id)
         require(not self.active_invitations(request) and not self.repos.plans.find(lambda plan:
             plan.request_id == request.id and plan.status in {PlanStatus.PENDING, PlanStatus.APPROVED}),
             "An outreach attempt is already active.")
         candidates = self.candidates(request)
-        require(bool(candidates), "There are no eligible demo outreach candidates in this area.")
-        plan = Plan(uuid4(), request.id, candidates[0].id, now())
+        candidate = next((donor for donor in candidates if candidate_id is None or donor.id == candidate_id), None)
+        require(candidate is not None, "The requested outreach candidate is unavailable.")
+        plan = Plan(uuid4(), request.id, found(candidate).id, now())
         self.repos.plans.save(plan)
         self.audit("outreach_proposed", plan.id)
         return plan
