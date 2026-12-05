@@ -2,7 +2,7 @@ import { api } from "../../lib/api/client";
 import { bloodGroups, components, urgencies } from "./models";
 import type {
   BloodGroup, BloodRequest, Candidate, DemoAction, DemoActor, DemoSnapshot, Donation,
-  DonorProfile, Hospital, Impact, Invitation, RequestInput, StaffRequest, Unit,
+  DonorProfile, CommunityImpact, GratitudeReview, Hospital, Impact, Invitation, Journey, RequestInput, StaffRequest, Unit,
 } from "./models";
 
 type ServerProfile = {
@@ -24,7 +24,7 @@ export function parseRequest(form: FormData, hospitals: readonly Hospital[]): Re
 export function displayGroup(group: string) { return group.replace("-", "−"); }
 function apiGroup(group: BloodGroup) { return group.replace("−", "-"); }
 
-function localDemoToken(actor: DemoActor): string {
+export function localDemoToken(actor: DemoActor): string {
   const local = typeof window === "undefined" || ["localhost", "127.0.0.1", "[::1]"].includes(window.location.hostname);
   if (!local || import.meta.env.VITE_RIPPLE_DEMO !== "true") {
     throw new Error("The fictional demo is only available from a configured local installation.");
@@ -41,21 +41,24 @@ export async function loadDemo(actor: DemoActor, signal?: AbortSignal): Promise<
     return { role: "patient", requests: recentFirst(requests), hospitals };
   }
   if (actor === "hospital") {
-    const [requests, inventory] = await Promise.all([
+    const [requests, inventory, gratitude] = await Promise.all([
       api.getAll<StaffRequest>("/requests", token, signal), api.getAll<Unit>("/inventory", token, signal),
+      api.getAll<GratitudeReview>("/gratitude/pending", token, signal),
     ]);
-    return { role: "hospital", requests: recentFirst(requests), inventory };
+    return { role: "hospital", requests: recentFirst(requests), inventory, gratitude };
   }
-  const [profile, invitations, history, impact] = await Promise.all([
+  const [profile, invitations, history, impact, journeys, community] = await Promise.all([
     api.call<ServerProfile>("/me/donor-profile", { token, signal }),
     api.getAll<Invitation>("/me/notifications", token, signal),
     api.getAll<Donation>("/me/donations", token, signal),
     api.getAll<Impact>("/me/impact", token, signal),
+    api.getAll<Journey>("/me/journeys", token, signal),
+    api.call<CommunityImpact>("/community/impact", { token, signal }),
   ]);
   const bloodGroup = bloodGroups.find((group) => apiGroup(group) === profile.blood_group_label);
   if (!bloodGroup) throw new Error("The donor profile has an invalid blood group.");
   return {
-    role: "donor", invitations, history: history.sort((a, b) => b.verified_at.localeCompare(a.verified_at)),
+    role: "donor", invitations, journeys, community, history: history.sort((a, b) => b.verified_at.localeCompare(a.verified_at)),
     impact: impact.sort((a, b) => b.verified_at.localeCompare(a.verified_at)),
     donor: { name: profile.name, email: profile.email, location: profile.location, bloodGroup,
       available: profile.available, consent: profile.consent, readyForScreening: profile.ready_for_screening,
@@ -105,5 +108,6 @@ export async function executeDemo(actor: DemoActor, action: DemoAction, key: str
     case "collect": return post(`/requests/${action.id}/donations`, { invitation_id: action.invitationId, trace_code: action.traceCode, confirmed: true });
     case "use": return post(`/requests/${action.id}/utilization`, { unit_id: action.unitId, confirmed: true });
     case "gratitude": return post(`/requests/${action.id}/gratitude`, { template_id: action.template });
+    case "moderateGratitude": return post(`/gratitude/${action.id}/moderation`, { decision: action.decision });
   }
 }

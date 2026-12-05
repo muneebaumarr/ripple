@@ -24,4 +24,6 @@ API adapters call services. Services enforce transitions and authorization and d
 
 ## Agent boundary
 
+The implemented [Phase 04 coordinator](phase-04-report.md) uses a bounded native tool loop, a repository-backed action history and exact, expiring hospital approvals. Applying an approval invokes the existing staff-authorized domain operation within the same transaction that consumes the approval.
+
 The planner accepts a verified, inventory-cleared request reference and consent-filtered, pseudonymous candidate references with availability. It proposes one candidate and a permitted template through typed tools. The orchestration service validates the proposal and stores it for approval. The planner has read-only context and proposal capabilities. Staff commands own approval, dispatch, eligibility, suitability, collection and use. Simulated delivery consumes a unique outbox record and writes a receipt using the same delivery key. The final hackathon implementation must use an actual LLM tool-calling adapter through a provider-independent interface. A scripted adapter is for local development and automated tests only.

@@ -8,6 +8,7 @@ from app.coordination.models import (
     Plan, PlanStatus, Role, Utilization,
 )
 from app.inventory.compatibility import potential_match
+from app.coordination.gratitude import Gratitude, TemplateId
 from app.inventory.models import ComponentUnit, UnitState
 from app.ports.repositories import Repositories
 from app.requests.models import BloodComponent, BloodRequest, InventoryOutcome, RequestStatus, Urgency
@@ -178,6 +179,11 @@ class Workflow:
 
     def candidates(self, request: BloodRequest) -> list[DonorProfile]:
         self.shortage(request)
+        return self.rank_candidates(request)
+
+    def rank_candidates(self, request: BloodRequest) -> list[DonorProfile]:
+        self.staff_request(request.id)
+        self.verified(request)
         hospital = found(self.repos.hospitals.get(request.hospital_id))
         contacted = {item.donor_id for item in self.repos.invitations.find(lambda item: item.request_id == request.id)}
         donors = self.repos.donors.find(lambda donor: donor.id not in contacted and donor.can_receive_outreach
@@ -185,14 +191,15 @@ class Workflow:
             and potential_match(request.component, donor.blood_group_label, request.blood_group_label))
         return sorted(donors, key=lambda donor: (donor.blood_group_label != request.blood_group_label, donor.id))
 
-    def create_plan(self, request_id: UUID) -> Plan:
+    def create_plan(self, request_id: UUID, candidate_id: UUID | None = None) -> Plan:
         request = self.staff_request(request_id)
         require(not self.active_invitations(request) and not self.repos.plans.find(lambda plan:
             plan.request_id == request.id and plan.status in {PlanStatus.PENDING, PlanStatus.APPROVED}),
             "An outreach attempt is already active.")
         candidates = self.candidates(request)
-        require(bool(candidates), "There are no eligible demo outreach candidates in this area.")
-        plan = Plan(uuid4(), request.id, candidates[0].id, now())
+        candidate = next((donor for donor in candidates if candidate_id is None or donor.id == candidate_id), None)
+        require(candidate is not None, "The requested outreach candidate is unavailable.")
+        plan = Plan(uuid4(), request.id, found(candidate).id, now())
         self.repos.plans.save(plan)
         self.audit("outreach_proposed", plan.id)
         return plan
@@ -250,7 +257,8 @@ class Workflow:
                     and potential_match(request.component, donor.blood_group_label, request.blood_group_label),
                     "Update your outreach preferences before accepting this invitation.")
         status = InvitationStatus.ACCEPTED if decision == "accept" else InvitationStatus.DECLINED
-        return self.update_invitation(invitation, f"invitation_{status}", status=status)
+        return self.update_invitation(invitation, f"invitation_{status}", status=status,
+                                      accepted_at=now() if status == InvitationStatus.ACCEPTED else None)
 
     def update_invitation(self, invitation: Invitation, action: str, **changes) -> Invitation:
         updated = replace(invitation, **changes)
@@ -282,7 +290,7 @@ class Workflow:
             and item.status == InvitationStatus.ACCEPTED), "The donor already has an appointment at this time.")
         if invitation.appointment == time:
             return invitation
-        return self.update_invitation(invitation, "appointment_scheduled", appointment=time,
+        return self.update_invitation(invitation, "appointment_scheduled", appointment=time, appointment_scheduled_at=now(),
                                       eligibility=None, eligibility_at=None, eligibility_by=None)
 
     def eligibility(self, invitation_id: UUID, decision: Literal["eligible", "ineligible"]) -> Invitation:
@@ -303,7 +311,7 @@ class Workflow:
         require(len(self.allocations(request)) < request.quantity, "The full quantity is already allocated.")
         require(not self.repos.inventory.find(lambda item: item.hospital_id == request.hospital_id
                     and item.trace_code.casefold() == trace_code.casefold()), "This trace code is already recorded.")
-        item = Donation(uuid4(), invitation.id, request.id, donor.id, uuid4(), self.actor.id, now())
+        item = Donation(uuid4(), invitation.id, request.id, donor.id, uuid4(), self.actor.id, now(), donor_name=donor.name)
         unit = ComponentUnit(item.unit_id, request.hospital_id, trace_code, request.component,
                              donor.blood_group_label, UnitState.RESERVED, request.id, item.id)
         self.repos.donations.save(item)
@@ -329,15 +337,27 @@ class Workflow:
         self.audit("utilization_verified", use.id)
         return use
 
-    def gratitude(self, request_id: UUID, template_id: str) -> Utilization:
+    def gratitude(self, request_id: UUID, template_id: TemplateId) -> Gratitude:
         self.role(Role.PATIENT)
         request = self.request(request_id)
         donor_units = {unit.id for unit in self.allocations(request) if unit.donation_id}
         uses = sorted(self.repos.utilizations.find(lambda item: item.unit_id in donor_units), key=lambda item: item.verified_at)
         require(bool(uses), "Gratitude is available after a donor contribution has been used.")
-        use = next((item for item in uses if not item.gratitude_template_id), None)
-        require(use is not None, "Gratitude has already been shared for these donations.")
-        updated = replace(use, gratitude_template_id=template_id)
-        self.repos.utilizations.save(updated)
-        self.audit("gratitude_shared", use.id)
+        use = next((item for item in uses if not self.repos.gratitude.get(item.id)), None)
+        require(use is not None, "Gratitude has already been submitted for these donations.")
+        message = Gratitude(found(use).id, template_id, now())
+        self.repos.gratitude.save(message)
+        self.audit("gratitude_submitted", message.id)
+        return message
+
+    def moderate_gratitude(self, message_id: UUID, decision: Literal["approve", "reject"]) -> Gratitude:
+        self.staff()
+        use = found(self.repos.utilizations.get(message_id))
+        self.staff_request(use.request_id)
+        message = found(self.repos.gratitude.get(message_id))
+        require(message.status == "pending", "Gratitude has already been reviewed.")
+        status = "approved" if decision == "approve" else "rejected"
+        updated = replace(message, status=status, reviewed_by=self.actor.id, reviewed_at=now())
+        self.repos.gratitude.save(updated)
+        self.audit(f"gratitude_{status}", message.id)
         return updated

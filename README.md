@@ -43,6 +43,8 @@ To rehearse both workflows, first request two units of O+ red cells at Cedar Com
 
 ## Run the checks
 
+For the hospital coordinator, configure the backend environment using the [Phase 04 provider settings](docs/phase-04-report.md#provider-configuration). Use a real provider for the hackathon demonstration. The local scripted mode is for rehearsal and automated verification.
+
 ```powershell
 Push-Location backend
 try { .venv/Scripts/python.exe -m pytest } finally { Pop-Location }
@@ -51,4 +53,4 @@ npm.cmd --prefix frontend run typecheck
 npm.cmd --prefix frontend run build
 ```
 
-See [the Phase 03 report](docs/phase-03-report.md) and [the implementation plan](docs/implementation-plan.md).
+See the [Phase 03 report](docs/phase-03-report.md), [Phase 04 report](docs/phase-04-report.md) and [implementation plan](docs/implementation-plan.md).

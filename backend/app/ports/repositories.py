@@ -4,6 +4,9 @@ from dataclasses import dataclass
 from typing import Protocol
 from uuid import UUID
 
+from app.agent.models import AgentRun
+from app.coordination.gratitude import Gratitude
+
 from app.coordination.models import AuditEvent, CommandReceipt, Donation, DonorProfile, Hospital, Invitation, Plan, Utilization
 from app.inventory.models import ComponentUnit
 from app.requests.models import BloodRequest
@@ -36,6 +39,8 @@ class Repositories:
     utilizations: RecordRepository[Utilization]
     audit: RecordRepository[AuditEvent]
     receipts: RecordRepository[CommandReceipt]
+    agent_runs: RecordRepository[AgentRun]
+    gratitude: RecordRepository[Gratitude]
 
 
 class RepositoryStore(Protocol):

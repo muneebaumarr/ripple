@@ -139,7 +139,8 @@ def test_stock_scenario_partial_release_and_use(client):
     assert success(get(client, "/me/impact", "amina"))["items"] == []
 
 
-def test_in_app_scenario_first_declines_then_alternative_is_verified(client):
+@pytest.mark.parametrize(("decision", "status"), [("approve", "approved"), ("reject", "rejected")])
+def test_in_app_scenario_first_declines_then_alternative_is_verified(client, decision, status):
     path = "/requests/" + create(client, quantity=3)
     stock = verify(client, path)["compatible_stock"]
     assert inventory(client, path, "unavailable").status_code == 409
@@ -181,6 +182,11 @@ def test_in_app_scenario_first_declines_then_alternative_is_verified(client):
     second = success(post(client, second_plan + "/dispatch"), 201)
     invitation = "/invitations/" + second["id"]
     success(post(client, invitation + "/response", "bilal", {"decision": "accept"}))
+    [accepted] = success(get(client, "/me/journeys", "bilal"))["items"]
+    assert [item["kind"] for item in accepted["milestones"]] == ["accepted"]
+    assert accepted["certificate"] is None
+    assert success(get(client, "/me/journeys", "amina"))["items"] == []
+    assert get(client, "/me/journeys", "patient").status_code == 403
     assert post(client, invitation + "/appointment", body={"appointment": "2001-01-01T00:00:00Z"}).status_code == 409
     time = (datetime.now(UTC) + timedelta(days=1)).isoformat()
     appointment = success(post(client, invitation + "/appointment", body={"appointment": time}))
@@ -195,17 +201,43 @@ def test_in_app_scenario_first_declines_then_alternative_is_verified(client):
     assert post(client, path + "/donations", body=trace).status_code == 409
     assert len(success(get(client, "/me/donations", "bilal"))["items"]) == 1
     assert success(get(client, "/me/impact", "bilal"))["items"] == []
+    [collected] = success(get(client, "/me/journeys", "bilal"))["items"]
+    assert [item["kind"] for item in collected["milestones"]] == ["accepted", "appointment", "collection", "allocation"]
+    certificate = collected["certificate"]
+    assert certificate["donor_name"] == "Bilal" and certificate["verification_status"] == "Collection verified"
+    assert "patient_id" not in collected and "request_id" not in collected
     assert post(client, path + "/gratitude", "patient", {"template_id": "kindness"}).status_code == 409
     success(confirm_use(client, path, donation["unit_id"]), 201)
     assert success(get(client, path, "patient"))["status"] == "fulfilled"
-    success(post(client, path + "/gratitude", "patient", {"template_id": "kindness"}), 201)
+    assert post(client, path + "/gratitude", "other-patient", {"template_id": "kindness"}).status_code == 404
+    assert post(client, path + "/gratitude", "patient", {"template_id": "kindness", "text": "Private details"}).status_code == 422
+    message = success(post(client, path + "/gratitude", "patient", {"template_id": "kindness"}), 201)
     assert post(client, path + "/gratitude", "patient", {"template_id": "kindness"}).status_code == 409
+    assert success(get(client, "/me/impact", "bilal"))["items"][0]["gratitude"] is None
+    assert success(get(client, "/gratitude/pending", "other-hospital"))["items"] == []
+    assert get(client, "/gratitude/pending", "bilal").status_code == 403
+    [pending] = success(get(client, "/gratitude/pending"))["items"]
+    assert set(pending) == {"id", "message", "submitted_at", "status"}
+    moderation = f'/gratitude/{message["id"]}/moderation'
+    assert post(client, moderation, "other-hospital", {"decision": "approve"}).status_code == 404
+    assert post(client, moderation, "bilal", {"decision": "approve"}).status_code == 403
+    assert success(post(client, moderation, body={"decision": decision}))["status"] == status
+    assert post(client, moderation, body={"decision": "approve"}).status_code == 409
+    assert success(get(client, "/gratitude/pending"))["items"] == []
     impact = success(get(client, "/me/impact", "bilal"))["items"]
-    assert len(impact) == 1 and impact[0]["gratitude"] and "patient_id" not in impact[0]
+    assert len(impact) == 1 and "patient_id" not in impact[0]
+    assert bool(impact[0]["gratitude"]) is (decision == "approve")
+    [journey] = success(get(client, "/me/journeys", "bilal"))["items"]
+    assert journey["milestones"][-1]["kind"] == "utilization"
+    assert journey["certificate"] == certificate
+    assert success(get(client, "/community/impact", "bilal")) == {
+        "registered_donors": 2, "verified_donations": 1, "fulfilled_requests": 1,
+        "verified_utilizations": 3, "fictional_demo": True,
+    }
     assert success(get(client, "/me/impact", "amina"))["items"] == []
     assert get(client, "/audit-events", "patient").status_code == 403
     audit = success(get(client, "/audit-events?limit=50", "audit"))["items"]
-    assert {"outreach_approved", "collection_verified", "utilization_verified"} <= {event["action"] for event in audit}
+    assert {"outreach_approved", "collection_verified", "utilization_verified", f"gratitude_{status}"} <= {event["action"] for event in audit}
     assert sum(event["action"] == "appointment_scheduled" for event in audit) == 1
     assert all("actor_id" not in event for event in audit)
 

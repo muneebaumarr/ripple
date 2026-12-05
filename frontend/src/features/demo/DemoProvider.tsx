@@ -41,15 +41,23 @@ export function DemoProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!actor) return;
     const controller = new AbortController();
-    void loadDemo(actor, controller.signal).then(
-      (result) => { if (!controller.signal.aborted) setSnapshot({ actor, attempt, data: result }); },
-      (error: unknown) => {
+    let timer: number | undefined;
+    async function refresh(currentActor: DemoActor, background = false) {
+      try {
+        const result = await loadDemo(currentActor, controller.signal);
+        if (!controller.signal.aborted && !(background && inFlight.current)) setSnapshot({ actor: currentActor, attempt, data: result });
+      } catch (error: unknown) {
         if (!controller.signal.aborted) {
-          setSnapshot({ actor, attempt, error: messageFor(error, "The demo could not load. Please try again.") });
+          if (!background) setSnapshot({ actor: currentActor, attempt, error: messageFor(error, "The demo could not load. Please try again.") });
         }
-      },
-    );
-    return () => controller.abort();
+      } finally {
+        if (!controller.signal.aborted && (currentActor === "amina" || currentActor === "bilal")) {
+          timer = window.setTimeout(() => void refresh(currentActor, true), 5000);
+        }
+      }
+    }
+    void refresh(actor);
+    return () => { controller.abort(); window.clearTimeout(timer); };
   }, [actor, attempt]);
 
   async function execute(action: DemoAction, message: string) {
