@@ -6,19 +6,31 @@
   --color-ripple-white: #faf8f4;
   --color-ripple-charcoal: #252525;
   --color-ripple-green: #527b65;
+  --color-ripple-muted: #65504e;
+  --color-ripple-ink: #601b25;
   --font-sans: "Plus Jakarta Sans Variable", sans-serif;
 }
 
 @layer base {
-  body {
-    @apply bg-ripple-white font-sans text-ripple-charcoal antialiased;
-  }
+  body { @apply bg-ripple-white font-sans text-ripple-charcoal antialiased; }
+  :focus-visible { @apply outline-2 outline-offset-4 outline-ripple-red; }
+  ::selection { @apply bg-ripple-rose text-ripple-charcoal; }
+}
 
-  :focus-visible {
-    @apply outline-2 outline-offset-4 outline-ripple-red;
+@layer components {
+  .site-width { @apply mx-auto w-full max-w-[84rem] px-5 sm:px-8 lg:px-14; }
+  .section-title { @apply text-2xl font-extrabold tracking-[-0.045em] sm:text-4xl; }
+  .field-control { @apply min-h-12 w-full rounded-xl border border-[#baaca5] bg-white px-4 py-2; }
+  .ripple-icon {
+    @apply inline-grid size-11 shrink-0 place-items-center rounded-[1rem] border border-white/80 text-ripple-red;
+    background: linear-gradient(155deg, #fff8f4, #f2c9c1);
+    box-shadow: inset 0 1px 1px #ffffffcc, 0 3px 8px #601b2516;
   }
-
-  ::selection {
-    @apply bg-ripple-rose text-ripple-charcoal;
+  .ripple-photo {
+    @apply overflow-hidden bg-ripple-red pt-0 pb-3;
+    border-radius: 2rem 2rem 48% 8% / 2rem 2rem 13% 8%;
+  }
+  .ripple-photo img {
+    border-radius: 0 0 48% 7% / 0 0 13% 7%;
   }
 }
