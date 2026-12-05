@@ -30,11 +30,11 @@ npm.cmd --prefix frontend ci
 npm.cmd --prefix frontend run dev
 ```
 
-Open `http://127.0.0.1:5173` and select **Become a donor** or **I need blood**. The demo view displays **Service connected** once it reaches the API. The hospital view is available from the main navigation.
+Open `http://127.0.0.1:5173` and select **Become a donor** or **I need blood**. To explore the preloaded records, choose **Explore demo** in the footer. Switch between **Donor**, **Patient or family**, and **Hospital preview** within the demo. The dashboard displays **Service connected** once it reaches the API.
 
 Keep your existing environment files on an existing setup. If you change the frontend origin, update `RIPPLE_CORS_ORIGINS` in `backend/.env`. If you change the backend address, update `VITE_API_BASE_URL` in `frontend/.env.local`. Restart the affected server after changes.
 
-The Phase 01 demo uses process-local in-memory repositories and requires no Supabase credentials or LLM API key. The login, registration and role views are previews. Keep the demo bound to localhost and use fictional data.
+The Phase 02 demo keeps its workflow records in browser memory until you reload. The FastAPI health check is live. Login and registration are previews, and hospital actions operate on fictional records. Keep the demo bound to localhost and use fictional data. Supabase credentials and an LLM API key are unnecessary for this phase.
 
 ## Run the checks
 
@@ -46,4 +46,4 @@ npm.cmd --prefix frontend run typecheck
 npm.cmd --prefix frontend run build
 ```
 
-See [the Phase 01 report](docs/phase-01-report.md) and [the implementation plan](docs/implementation-plan.md).
+See [the Phase 02 report](docs/phase-02-report.md) and [the implementation plan](docs/implementation-plan.md).
