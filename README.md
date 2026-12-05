@@ -27,10 +27,10 @@ Hosted role checks use trusted server-side records. The backend connects through
 | Resource | Status |
 | --- | --- |
 | Vercel frontend | Public URL pending verification |
-| Render API | Public URL pending verification |
+| Vercel FastAPI backend | Public URL pending verification |
 | Supabase and Groq | Hosted integration verified in Phase 06 with a local FastAPI process |
 
-- [Render and Vercel deployment steps and public checks](docs/deployment.md)
+- [Two-project Vercel deployment steps and public checks](docs/deployment.md)
 - [Seven-minute demonstration script](docs/demo-video-script.md)
 - [Hosted integration evidence](docs/phase-06-report.md)
 
