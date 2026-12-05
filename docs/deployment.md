@@ -14,16 +14,15 @@ Use GitHub repository `muneebaumarr/ripple` and branch `feature/app`. Verify tha
 
 [Vercel Vite setup](https://vercel.com/docs/frameworks/frontend/vite) · [Vercel Node.js versions](https://vercel.com/docs/functions/runtimes/node-js/node-js-versions)
 
-## 3. Deploy FastAPI to Render
+## 3. Deploy FastAPI as a second Vercel project
 
-1. Choose **New → Web Service** and connect the same GitHub repository. Select branch `feature/app` and root directory `backend`.
-2. Set **Language** to **Python 3**. Use build command `python -m pip install -r requirements.txt` and start command `uvicorn app.main:app --host 0.0.0.0 --port $PORT`. Set the **Health Check Path** to `/api/v1/ready`. Use `/api/v1/health` for process liveness.
-3. Add the variables below in the Render Environment tab. Copy the restricted login's URI from the ignored local file `backend/.local/hosted-runtime.env`. Keep that URI in Render's backend configuration only.
-4. Deploy. Copy the Render HTTPS origin, then open its `/api/v1/health` and `/api/v1/ready` endpoints. Both should return HTTP 200 with `{"status":"ok","service":"ripple"}`.
+1. In Vercel, choose **Add New → Project** again and import the same repository. Give this project a distinct name such as `ripple-api`. Set **Production Branch** to `feature/app`, **Root Directory** to `backend`, and **Framework Preset** to **FastAPI**.
+2. Leave **Install Command**, **Build Command**, and **Output Directory** at the framework defaults. Vercel installs `backend/requirements.txt` and packages the ASGI application at `app.main:app`. No custom start command or Uvicorn process is needed. The backend's `.python-version` selects Python **3.13**, and `backend/vercel.json` sets a **120-second** function duration. Keep Fluid Compute enabled.
+3. Add the variables below to the backend project's **Production** environment. Copy the restricted login's URI from the ignored local file `backend/.local/hosted-runtime.env`.
+4. Deploy and copy the backend's stable production HTTPS origin. Open `/api/v1/health` for liveness and `/api/v1/ready` for database and configuration readiness. Both should return HTTP 200 with `{"status":"ok","service":"ripple"}`. These are application checks. There is no separate health-check path setting for this Vercel Function.
 
-| Render variable | Value |
+| Backend Vercel variable | Value |
 | --- | --- |
-| `PYTHON_VERSION` | `3.13.5` |
 | `RIPPLE_ENVIRONMENT` | `production` |
 | `RIPPLE_DEMO_MODE` | `false` |
 | `RIPPLE_FICTIONAL_RECORDS` | `true` |
@@ -37,7 +36,7 @@ Use GitHub repository `muneebaumarr/ripple` and branch `feature/app`. Verify tha
 | `RIPPLE_AGENT_API_KEY` | Existing Groq API key, stored only on the backend |
 | `RIPPLE_AGENT_TIMEOUT_SECONDS` | `60` |
 
-The migration and demo seed have already been applied to the verified Supabase project. Keep the database owner URI and Supabase secret key out of the deployment. If the Vercel hostname changes, update the exact CORS origin on Render. [Render FastAPI setup](https://render.com/docs/deploy-fastapi) · [Render Python versions](https://render.com/docs/python-version)
+The migrations and demo seed are already applied to the verified Supabase project. The existing restricted TLS Session pooler URI uses port 5432. Each repository operation opens a short connection and closes it at the transaction boundary. Prepared statements are disabled, and PostgreSQL provides the shared state for all invocations. Keep the database owner URI and Supabase secret key out of both projects. If the frontend hostname changes, update the exact CORS origin and redeploy the backend. [Vercel FastAPI setup](https://vercel.com/docs/frameworks/backend/fastapi) · [Python runtime](https://vercel.com/docs/functions/runtimes/python) · [Function duration](https://vercel.com/docs/functions/configuring-functions/duration)
 
 ## 4. Finish the frontend and Supabase Auth settings
 
@@ -45,7 +44,7 @@ The migration and demo seed have already been applied to the verified Supabase p
 
    | Vercel variable | Value |
    | --- | --- |
-   | `VITE_API_BASE_URL` | `https://<backend-service>.onrender.com/api/v1` |
+   | `VITE_API_BASE_URL` | `https://<backend-project>.vercel.app/api/v1` |
    | `VITE_RIPPLE_DEMO` | `false` |
    | `VITE_SUPABASE_URL` | Same public Supabase project HTTPS URL |
    | `VITE_SUPABASE_PUBLISHABLE_KEY` | Same project publishable key |
@@ -57,17 +56,19 @@ The migration and demo seed have already been applied to the verified Supabase p
 
 Record the exact deployed HTTPS URLs and release commit in the README after the checks pass.
 
-- At the Render URL, check health, readiness, and the exact Vercel CORS origin. Use `/api/v1/ready` for a missing database or CORS configuration; inspect Render logs for safe status and correlation IDs.
+- At the backend Vercel URL, check health, readiness, and the exact frontend CORS origin. Use `/api/v1/ready` to detect missing database or CORS configuration. Inspect Vercel function logs for status and correlation IDs.
 - Use separate browser profiles for the seeded patient, hospital, and donors. Sign in through the general `/login` route. Confirm role-specific routes and restored sessions after reload. Confirm that an unsigned user cannot open the hospital dashboard.
 - As the patient, create a fictional O+ red cell request at Cedar Community Hospital. As hospital staff, verify it and check inventory. For a clean shortage demo, request more units than are available. Inspect the coordinator's actual tool results.
 - Verify that no invitation is sent before hospital approval. Approve the first invitation, decline it in the first donor's account, and observe that the coordinator replans. Approve the alternative invitation, accept in the alternative donor's account and approve the proposed appointment.
 - As hospital staff, verify the fictional screening, collection and component utilization. As the second donor, verify the impact timeline updates only after utilization is confirmed. Confirm that the rejected donor cannot see that impact.
-- If verifying persistence across a service restart, restart while a fictional approval is pending and confirm the same approval and tool history survive. Check that the consumed approval cannot be replayed.
+- While a fictional approval is pending, redeploy the same backend commit. Confirm that the next invocation reads the same approval and tool history. After staff approval, advance the run and confirm that the consumed approval cannot be replayed.
 
 ## Technical notes
 
 The React frontend authenticates through Supabase Auth. FastAPI validates the access token and resolves role and hospital membership from PostgreSQL. The coordinator invokes native Groq tools, applies deterministic compatibility and consent checks, and persists execution records and approval gates in the existing repositories. PostgreSQL transactions protect inventory, approval consumption, and audit writes. The runtime login has restricted grants and no owner privileges. The volunteer search is a separate presentation using simulated profiles and responses with no actual outreach.
 
-Phase 06 verified the hosted database and live Groq with a local FastAPI process. Public Render and Vercel deployment status is pending until the deployment URLs and the checks above are available.
+Each coordinator advance is a bounded request. PostgreSQL holds run state, leases, tool results, and approvals between requests. A pending approval or donor response ends the invocation. Staff resume through the dashboard, and a later invocation can recover an expired execution lease.
+
+Phase 06 verified the hosted database and live Groq with a local FastAPI process. Verification on the two public Vercel projects is pending.
 
 Release preflight passed 54 backend tests, 22 frontend tests, TypeScript, and the Vite production build. A local FastAPI instance running production settings passed readiness with the restricted Supabase login, accepted a confirmed fictional patient session, denied patient inventory access, and rejected a localhost demo token. The public service URLs remain unverified.
