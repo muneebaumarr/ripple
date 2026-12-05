@@ -5,6 +5,7 @@ from pydantic import BaseModel
 
 from app.api.errors import ApiError
 from app.api.v1.workflows import router as workflows
+from app.api.v1.agent import router as agent
 
 router = APIRouter(
     prefix="/api/v1",
@@ -23,3 +24,4 @@ def get_health() -> HealthResponse:
 
 
 router.include_router(workflows)
+router.include_router(agent)

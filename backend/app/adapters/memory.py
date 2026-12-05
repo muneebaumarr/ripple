@@ -4,6 +4,8 @@ from threading import Lock
 from typing import Protocol
 from uuid import UUID
 
+from app.agent.models import AgentRun
+
 from app.coordination.models import AuditEvent, CommandReceipt, Donation, DonorProfile, Hospital, Invitation, Plan, Utilization
 from app.inventory.models import ComponentUnit
 from app.ports.repositories import Repositories
@@ -62,6 +64,7 @@ class InMemoryStore:
             "utilizations": InMemoryRepository[Utilization](),
             "audit": InMemoryRepository[AuditEvent](),
             "receipts": InMemoryRepository[CommandReceipt](),
+            "agent_runs": InMemoryRepository[AgentRun](),
         }
 
     @contextmanager

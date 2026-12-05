@@ -24,7 +24,7 @@ export function parseRequest(form: FormData, hospitals: readonly Hospital[]): Re
 export function displayGroup(group: string) { return group.replace("-", "−"); }
 function apiGroup(group: BloodGroup) { return group.replace("−", "-"); }
 
-function localDemoToken(actor: DemoActor): string {
+export function localDemoToken(actor: DemoActor): string {
   const local = typeof window === "undefined" || ["localhost", "127.0.0.1", "[::1]"].includes(window.location.hostname);
   if (!local || import.meta.env.VITE_RIPPLE_DEMO !== "true") {
     throw new Error("The fictional demo is only available from a configured local installation.");

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Button } from "../../components/ui/Button";
 import { Input } from "../../components/ui/Input";
 import { Select } from "../../components/ui/Select";
+import { CoordinatorPanel } from "../agent/CoordinatorPanel";
 import { useDemo } from "../demo/DemoProvider";
 import { components } from "../demo/models";
 import type { Candidate, StaffInvitation, StaffRequest } from "../demo/models";
@@ -9,7 +10,7 @@ import { Empty, RequestList, Section } from "../demo/sections";
 import { displayGroup, loadCandidates } from "../demo/service";
 
 export function HospitalPage() {
-  const { data, execute, busy } = useDemo();
+  const { data, execute, busy, retry } = useDemo();
   const hospital = data?.role === "hospital" ? data : null;
   const requests = hospital?.requests ?? [];
   const verified = requests.filter(({ status }) => status === "verified");
@@ -21,6 +22,7 @@ export function HospitalPage() {
   return (
     <>
       <header><h1 className="section-title">Hospital preview</h1><p className="mt-3">Walk through verification and coordination with fictional records.</p></header>
+      {hospital && <CoordinatorPanel requests={requests} onChange={retry} />}
       {hospital && <div className="grid items-start gap-4 xl:grid-cols-2">
         <Section title="Pending verification">
           <RequestList requests={pending} empty="There are no requests awaiting verification." actions={({ id }) => <div className="mt-3 flex flex-wrap gap-2">
