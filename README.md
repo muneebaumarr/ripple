@@ -2,6 +2,8 @@
 
 A community driven blood donation platform built around trust, kindness and verified impact.
 
+For persistent storage and real accounts, see the [Supabase project setup and fictional demo instructions](docs/phase-06-report.md#set-up-the-dedicated-supabase-project). The commands below are for the separate localhost demo configuration.
+
 ## Run the local demo in Windows PowerShell
 
 Use two PowerShell terminals from the repository root. Prefer Python 3.13 if the launcher lists it. This checkout was verified with Python 3.15.2 and Node.js 26.13.1.

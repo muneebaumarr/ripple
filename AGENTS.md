@@ -1,8 +1,8 @@
 ﻿# Working on Ripple
 
-1. Check Git status and preserve existing work. Application development belongs on `feature/app`. The database teammate owns Supabase Auth, migrations and database security on `feature/database`. Agree the shared contract before writing a Supabase adapter.
+1. Check Git status and preserve existing work. Application and database development belong on `feature/app`. Version schema changes under `supabase/migrations/`.
 2. Work on the approved phase in [the implementation plan](docs/implementation-plan.md). Run its checks, report the outcome and wait for approval before starting the next phase. Obtain approval before committing, pushing or merging.
-3. Read [architecture](docs/architecture.md) when changing module boundaries, permissions or workflow rules. Read [API contracts](docs/api-contract.md) when changing HTTP behavior and [the database draft](docs/database-contract-draft.md) when working on persistence.
+3. Read [architecture](docs/architecture.md) when changing module boundaries, permissions or workflow rules. Read [API contracts](docs/api-contract.md) when changing HTTP behavior. Read the [Phase 06 report](docs/phase-06-report.md) and current migrations when changing persistence or authentication.
 4. Read [the PRD](docs/PRD.md) when changing scope or acceptance criteria. Treat the approved Phase 02 screens, [design system](docs/design-system.md) and [reference screenshots](docs/phase-02-report.md#screenshots) as the source of truth for UI and copy. Preserve the heart drop branding, dimensional icons, documentary photography, typography, palette, layout and approved copy. Backend integration should connect real data and permissions to the existing presentation. Obtain separate approval before redesigning an approved screen.
 5. Before preparing a commit, review tracked changes and untracked files. Keep local browser profiles and testing scripts under the ignored `backend/.local/` directory. Keep local environment values, credentials, dependencies, caches and build output out of Git.
 

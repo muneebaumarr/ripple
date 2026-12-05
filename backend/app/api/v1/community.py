@@ -89,7 +89,7 @@ def journeys(request: Request, who: CurrentActor, cursor: UUID | None = None, li
                 milestones.extend(Milestone(kind="utilization", at=use.verified_at) for use in uses)
             result.append(Journey(id=invitation.id, hospital_name=hospital_name(flow, found(flow.repos.requests.get(invitation.request_id))),
                                   milestones=milestones,
-                                  certificate=certificate(donation, request.app.state.demo_mode) if donation else None))
+                                  certificate=certificate(donation, request.app.state.fictional_records) if donation else None))
         return page(result, cursor, limit)
     return query(request, who, read)
 
@@ -102,7 +102,7 @@ def community_impact(request: Request, who: CurrentActor):
             verified_donations=len(flow.repos.donations.find(lambda _: True)),
             fulfilled_requests=len(flow.repos.requests.find(lambda item: item.status == RequestStatus.FULFILLED)),
             verified_utilizations=len(flow.repos.utilizations.find(lambda _: True)),
-            fictional_demo=request.app.state.demo_mode,
+            fictional_demo=request.app.state.fictional_records,
         )
     return query(request, who, read)
 

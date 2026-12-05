@@ -34,7 +34,7 @@ def test_http_errors_share_the_error_contract():
 
 def test_only_configured_origins_get_cors_access():
     allowed = "http://localhost:5199"
-    settings = Settings(cors_origins=(AnyHttpUrl(allowed),))
+    settings = Settings(_env_file=None, cors_origins=(AnyHttpUrl(allowed),))
     with TestClient(create_app(settings)) as client:
         accepted = client.get("/api/v1/health", headers={"Origin": allowed})
         denied = client.get("/api/v1/health", headers={"Origin": "https://example.com"})
@@ -51,7 +51,7 @@ def test_only_configured_origins_get_cors_access():
 
 
 def test_unhandled_errors_are_safe_and_keep_cors_headers():
-    app = create_app(Settings(cors_origins=(AnyHttpUrl("http://127.0.0.1:5173"),)))
+    app = create_app(Settings(_env_file=None, cors_origins=(AnyHttpUrl("http://127.0.0.1:5173"),)))
 
     @app.get("/broken")
     def broken():

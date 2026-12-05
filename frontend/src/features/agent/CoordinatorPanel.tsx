@@ -8,6 +8,7 @@ import { components } from "../demo/models";
 import type { StaffRequest } from "../demo/models";
 import { coordinatorRequest } from "./api";
 import type { CoordinatorState } from "./api";
+import { useAccount } from "../auth/AccountSession";
 
 const statusLabels: Record<CoordinatorState["status"], string> = {
   not_started: "Ready to start", ready: "Ready to resume", running: "Working",
@@ -22,6 +23,7 @@ function toolLabel(value: string) {
 }
 
 export function CoordinatorPanel({ requests, onChange }: { requests: StaffRequest[]; onChange: () => void }) {
+  const { token } = useAccount();
   const eligible = requests.filter(({ status }) => status === "verified" || status === "fulfilled");
   const [selected, setSelected] = useState("");
   const [state, setState] = useState<CoordinatorState | null>(null);
@@ -37,7 +39,7 @@ export function CoordinatorPanel({ requests, onChange }: { requests: StaffReques
     const controller = new AbortController();
     async function refresh() {
       try {
-        const data = await coordinatorRequest(id, "", { signal: controller.signal });
+        const data = await coordinatorRequest(id, "", { signal: controller.signal, token });
         if (!controller.signal.aborted) {
           setState(data);
           setProblem("");
@@ -49,7 +51,7 @@ export function CoordinatorPanel({ requests, onChange }: { requests: StaffReques
     void refresh();
     const timer = window.setInterval(() => void refresh(), 5000);
     return () => { controller.abort(); window.clearInterval(timer); };
-  }, [id, busy]);
+  }, [id, busy, token]);
 
   async function run(action: "advance" | "approve" | "reject") {
     if (!id || running.current) return;
@@ -60,8 +62,8 @@ export function CoordinatorPanel({ requests, onChange }: { requests: StaffReques
     setProblem("");
     try {
       const next = action === "advance"
-        ? await coordinatorRequest(id, "/advance", { method: "POST" })
-        : await coordinatorRequest(id, `/actions/${approval!.id}/decision`, { method: "POST", body: { decision: action } });
+        ? await coordinatorRequest(id, "/advance", { method: "POST", token })
+        : await coordinatorRequest(id, `/actions/${approval!.id}/decision`, { method: "POST", body: { decision: action }, token });
       if (selectedRef.current === id) setState(next);
       onChange();
     } catch (error) {

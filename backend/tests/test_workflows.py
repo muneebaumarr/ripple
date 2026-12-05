@@ -19,7 +19,7 @@ def auth(actor):
 
 @pytest.fixture
 def client():
-    app = create_app(Settings(environment="development", demo_mode=True))
+    app = create_app(Settings(_env_file=None, environment="development", demo_mode=True))
     with TestClient(app, base_url="http://localhost", client=("127.0.0.1", 12345)) as client:
         yield client
 
@@ -61,14 +61,14 @@ def confirm_use(client, path, unit):
 
 def test_demo_identity_is_loopback_and_production_fails_closed():
     with pytest.raises(ValidationError):
-        Settings(environment="production", demo_mode=True)
+        Settings(_env_file=None, environment="production", demo_mode=True)
     with pytest.raises(ValidationError):
-        Settings(environment="development", demo_mode=True, cors_origins=["https://ripple.example"])
-    with TestClient(create_app(Settings(environment="production", demo_mode=False))) as client:
+        Settings(_env_file=None, environment="development", demo_mode=True, cors_origins=["https://ripple.example"])
+    with TestClient(create_app(Settings(_env_file=None, environment="production", demo_mode=False))) as client:
         response = client.get("/api/v1/requests", headers={**auth("hospital"), "X-Role": "hospital"})
         assert response.status_code == 401
         assert response.json()["code"] == "unauthorized"
-    app = create_app(Settings(environment="development", demo_mode=True))
+    app = create_app(Settings(_env_file=None, environment="development", demo_mode=True))
     with TestClient(app, base_url="http://localhost", client=("192.0.2.10", 12345)) as client:
         assert get(client, "/requests").status_code == 403
     with TestClient(app, base_url="http://demo.example", client=("127.0.0.1", 12345)) as client:

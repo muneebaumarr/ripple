@@ -11,7 +11,7 @@ export type CoordinatorState = {
 };
 
 export function coordinatorRequest(id: string, suffix: string, options: {
-  method?: "POST"; body?: object; signal?: AbortSignal;
+  method?: "POST"; body?: object; signal?: AbortSignal; token?: string;
 } = {}) {
-  return api.call<CoordinatorState>(`/requests/${id}/coordinator${suffix}`, { token: localDemoToken("hospital"), ...options });
+  return api.call<CoordinatorState>(`/requests/${id}/coordinator${suffix}`, { ...options, token: options.token ?? localDemoToken("hospital") });
 }
