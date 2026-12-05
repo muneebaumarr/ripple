@@ -17,7 +17,9 @@ if (-not (Test-Path backend/.venv/Scripts/python.exe)) {
     else { py -3.15 -m venv backend/.venv }
 }
 backend/.venv/Scripts/python.exe -m pip install -r backend/requirements-dev.txt
-backend/.venv/Scripts/python.exe -m uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port 8000 --reload
+$env:RIPPLE_ENVIRONMENT = 'development'
+$env:RIPPLE_DEMO_MODE = 'true'
+backend/.venv/Scripts/python.exe -m uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port 8000 --no-proxy-headers --reload
 ```
 
 The API health endpoint is `http://127.0.0.1:8000/api/v1/health`. FastAPI documentation is at `http://127.0.0.1:8000/docs`.
@@ -26,15 +28,18 @@ The API health endpoint is `http://127.0.0.1:8000/api/v1/health`. FastAPI docume
 
 ```powershell
 if (-not (Test-Path frontend/.env.local)) { Copy-Item frontend/.env.example frontend/.env.local }
+$env:VITE_RIPPLE_DEMO = 'true'
 npm.cmd --prefix frontend ci
 npm.cmd --prefix frontend run dev
 ```
 
-Open `http://127.0.0.1:5173` and select **Become a donor** or **I need blood**. To explore the preloaded records, choose **Explore demo** in the footer. Switch between **Donor**, **Patient or family**, and **Hospital preview** within the demo. The dashboard displays **Service connected** once it reaches the API.
+Open `http://127.0.0.1:5173` and select **Join as a donor** or **I need blood**. To explore the local workflow, choose **Explore demo** in the footer. Switch between **Donor**, **Patient or family**, and **Hospital preview** within the demo. On the donor page, the **Fictional donor view** selector switches between Amina and Bilal.
 
 Keep your existing environment files on an existing setup. If you change the frontend origin, update `RIPPLE_CORS_ORIGINS` in `backend/.env`. If you change the backend address, update `VITE_API_BASE_URL` in `frontend/.env.local`. Restart the affected server after changes.
 
-The Phase 02 demo keeps its workflow records in browser memory until you reload. The FastAPI health check is live. Login and registration are previews, and hospital actions operate on fictional records. Keep the demo bound to localhost and use fictional data. Supabase credentials and an LLM API key are unnecessary for this phase.
+The Phase 03 demo stores fictional records in one FastAPI process. Records survive browser reloads and reset when the backend restarts. Login and registration are previews. Keep the demo bound to localhost, run a single worker and use fictional data. Hosted configuration defaults to demo mode off. Phase 03 requires no Supabase credentials or LLM API key.
+
+To rehearse both workflows, first request two units of O+ red cells at Cedar Community Hospital. Verify the request, reserve both stock units and confirm each unit's use. Then submit another request for one unit with the same hospital, group and component. Record the shortage, review candidates, and prepare, approve and send the first invitation. Decline as Amina, repeat staff approval for Bilal, then accept as Bilal. Staff can schedule a future appointment, record an eligibility decision, verify collection with a unique fictional trace code and confirm use.
 
 ## Run the checks
 
@@ -46,4 +51,4 @@ npm.cmd --prefix frontend run typecheck
 npm.cmd --prefix frontend run build
 ```
 
-See [the Phase 02 report](docs/phase-02-report.md) and [the implementation plan](docs/implementation-plan.md).
+See [the Phase 03 report](docs/phase-03-report.md) and [the implementation plan](docs/implementation-plan.md).

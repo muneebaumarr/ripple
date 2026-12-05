@@ -24,6 +24,12 @@ class InventoryOutcome(StrEnum):
     UNAVAILABLE = "unavailable"
 
 
+class Urgency(StrEnum):
+    ROUTINE = "routine"
+    SOON = "soon"
+    URGENT = "urgent"
+
+
 @dataclass(frozen=True, slots=True)
 class BloodRequest:
     id: UUID
@@ -35,3 +41,5 @@ class BloodRequest:
     updated_at: datetime
     status: RequestStatus = RequestStatus.SUBMITTED
     inventory_outcome: InventoryOutcome = InventoryOutcome.UNCHECKED
+    quantity: int = 1
+    urgency: Urgency = Urgency.ROUTINE
