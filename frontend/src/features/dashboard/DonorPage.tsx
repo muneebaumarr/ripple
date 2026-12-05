@@ -1,12 +1,17 @@
 import { Link } from "react-router";
-import { ArrowRight, CalendarHeart, Check, Droplet, Gift, Heart, MapPin, Quote } from "lucide-react";
+import { ArrowRight, CalendarHeart, Droplet, Gift, Heart, MapPin, Quote } from "lucide-react";
 import { Button } from "../../components/ui/Button";
 import { useDemo } from "../demo/DemoProvider";
 import { Select } from "../../components/ui/Select";
 import { Empty, RequestSummary, Section } from "../demo/sections";
+import { AppreciationCertificate } from "./AppreciationCertificate";
 
 const displayDate = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeZone: "Asia/Karachi" });
 const displayAppointment = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Karachi" });
+const milestoneCopy = {
+  accepted: "Invitation accepted", appointment: "Appointment scheduled", collection: "Donation completed",
+  allocation: "Component allocated", utilization: "Blood use verified by the hospital",
+};
 
 export function DonorPage() {
   const { data, execute, busy, donorActor, selectDonor } = useDemo();
@@ -61,28 +66,49 @@ export function DonorPage() {
             <p className="mt-2 text-sm">{request.appointment ? displayAppointment.format(new Date(request.appointment)) + " PKT" : "The hospital will choose a time."}</p>
           </li>)}</ul> : <Empty>You have no upcoming appointments.</Empty>}
         </Section>
-        <div id="my-donations" className="scroll-mt-5"><Section title="Donation history">
-          {history.length ? <ul className="grid gap-4">{history.map((item) => <li key={item.id}><RequestSummary request={item} stage={item.used_at ? "used" : "collected"} /></li>)}</ul> : <Empty>Your verified collections will appear here.</Empty>}
+        <div id="my-donations" className="scroll-mt-5"><Section title="Your donation journey">
+          {dashboard.journeys.length ? <ul className="grid gap-5">{dashboard.journeys.map((journey) => <li key={journey.id}>
+            <p className="font-extrabold">{journey.hospital_name}</p>
+            <ol className="mt-3 grid gap-3 border-l-2 border-ripple-rose pl-4" aria-label="Donation milestones">
+              {journey.milestones.map((milestone) => <li key={milestone.kind}>
+                <p className="text-sm font-semibold">{milestoneCopy[milestone.kind]}</p>
+                <time className="text-xs text-ripple-muted" dateTime={milestone.at}>{displayAppointment.format(new Date(milestone.at))} PKT</time>
+                {milestone.appointment_at && <p className="text-sm">Visit: {displayAppointment.format(new Date(milestone.appointment_at))} PKT</p>}
+              </li>)}
+            </ol>
+            {journey.certificate && <AppreciationCertificate certificate={journey.certificate} />}
+          </li>)}</ul> : <Empty>Your journey begins when you accept an invitation.</Empty>}
         </Section></div>
         <div id="my-impact" className="scroll-mt-5"><Section title="Your impact">
           <p className="mb-5 text-sm text-ripple-muted">See where your kindness went.</p>
-          {impact.length ? <ol aria-label="Verified impact timeline" className="grid gap-4 border-l-2 border-ripple-rose pl-4">
+          {impact.length ? <ol aria-label="Verified impact notifications" aria-live="polite" className="grid gap-4 border-l-2 border-ripple-rose pl-4">
             {impact.map((request) => <li key={request.id}>
               <time dateTime={request.verified_at} className="text-xs font-bold text-[#365743]">{displayDate.format(new Date(request.verified_at))}</time>
               <RequestSummary request={request} stage="used" />
-              <ul className="mt-4 grid gap-2 text-sm font-semibold text-ripple-ink">
-                <li className="flex items-center gap-2"><Check size={16} aria-hidden="true" /> Donation completed</li>
-                <li className="flex items-center gap-2"><Heart size={16} aria-hidden="true" /> Blood use verified by the hospital</li>
-              </ul>
-              {request.gratitude && <blockquote className="mt-4 rounded-2xl bg-ripple-rose p-4 text-sm leading-6"><Quote size={20} className="mb-1 text-ripple-red" aria-hidden="true" /><p>{request.gratitude}</p><footer className="mt-1 text-ripple-muted">A grateful recipient · Fictional demo message</footer></blockquote>}
+              <p className="mt-3 flex items-center gap-2 text-sm font-semibold text-ripple-ink"><Heart size={16} aria-hidden="true" /> Blood use verified by the hospital</p>
             </li>)}
           </ol> : <Empty>Impact appears when a hospital confirms use.</Empty>}
         </Section></div>
+        <Section title="Anonymous gratitude inbox">
+          {impact.some((entry) => entry.gratitude) ? <ul className="grid gap-4">
+            {impact.filter((entry) => entry.gratitude).map((entry) => <li key={entry.id}><blockquote className="rounded-2xl bg-ripple-rose p-4 text-sm leading-6"><Quote size={20} className="mb-1 text-ripple-red" aria-hidden="true" /><p>{entry.gratitude}</p><footer className="mt-1 text-ripple-muted">A grateful recipient · Fictional demo message</footer></blockquote></li>)}
+          </ul> : <Empty>Hospital-approved thank you messages will appear here.</Empty>}
+        </Section>
+        <Section title="Community impact">
+          {dashboard.community.fictional_demo && <p className="mb-4 text-sm text-ripple-muted">Calculated from fictional demonstration records.</p>}
+          <dl className="grid grid-cols-2 gap-3">
+            {([
+              ["Registered donors", dashboard.community.registered_donors], ["Verified donations", dashboard.community.verified_donations],
+              ["Fulfilled blood requests", dashboard.community.fulfilled_requests], ["Verified component utilization", dashboard.community.verified_utilizations],
+            ] as const).map(([label, value]) => <div key={label} className="rounded-xl bg-ripple-rose p-3"><dt className="text-sm">{label}</dt><dd className="mt-1 font-extrabold">{value}</dd></div>)}
+          </dl>
+        </Section>
         <div id="recognition" className="scroll-mt-5"><Section title="Recognition and service records">
           <p className="text-sm leading-7">Recognition {donor?.recognition ? "requested" : "off"} · Service record {donor?.serviceRecord ? "requested" : "off"}</p>
           {donor?.recognition && impact.length > 0 && <p className="mt-2 text-sm font-semibold text-[#365743]">Thank you for giving your time to the community.</p>}
           {donor?.serviceRecord && <p className="mt-2 text-sm">Demo record · {history.length} verified {history.length === 1 ? "collection" : "collections"}.</p>}
-          <Link to="/register?role=donor&edit=true" className="mt-3 inline-block text-sm font-bold text-ripple-red underline">Update preferences</Link>
+          <p className="mt-3 text-sm text-ripple-muted">Recognition is private to your donor dashboard. Certificates are shared only when you choose to share a downloaded copy.</p>
+          <Link to="/register?role=donor&edit=true" className="mt-3 inline-block text-sm font-bold text-ripple-red underline">Update privacy and recognition preferences</Link>
         </Section></div>
       </div>}
       {dashboard && <section className="grid overflow-hidden rounded-[2rem] bg-[#f5e5dd] sm:grid-cols-2">

@@ -1,9 +1,10 @@
 from uuid import UUID
 
 from app.api.v1.schemas import (
-    GRATITUDE, DonorHistoryView, ImpactView, NotificationView, PlanView, RequestView, StaffInvitationView,
+    DonorHistoryView, ImpactView, NotificationView, PlanView, RequestView, StaffInvitationView,
     StaffRequestView, UnitView,
 )
+from app.coordination.gratitude import GRATITUDE
 from app.coordination.models import Donation, Invitation, InvitationStatus, Plan, PlanStatus, Role
 from app.coordination.service import Workflow, found
 from app.inventory.models import UnitState
@@ -43,6 +44,7 @@ def request_view(flow: Workflow, request: BloodRequest) -> RequestView:
     used_quantity = sum(unit.state == UnitState.USED for unit in units)
     donor_units = {unit.id for unit in units if unit.donation_id}
     uses = flow.repos.utilizations.find(lambda item: item.unit_id in donor_units)
+    messages = [flow.repos.gratitude.get(use.id) for use in uses]
     active_invitation = next(iter(flow.active_invitations(request)), None)
     outreach_started = bool(flow.repos.invitations.find(lambda item: item.request_id == request.id))
     progress = request.status.value
@@ -60,8 +62,10 @@ def request_view(flow: Workflow, request: BloodRequest) -> RequestView:
         inventory_outcome=request.inventory_outcome, urgency=request.urgency, quantity=request.quantity,
         allocated_quantity=len(units), utilized_quantity=used_quantity, created_at=request.created_at,
         updated_at=request.updated_at, progress=progress, outreach_started=outreach_started,
-        gratitude_available=any(item.gratitude_template_id is None for item in uses),
-        gratitude_shared=any(item.gratitude_template_id is not None for item in uses),
+        gratitude_available=any(message is None for message in messages),
+        gratitude_shared=any(message and message.status == "approved" for message in messages),
+        gratitude_pending=any(message and message.status == "pending" for message in messages),
+        gratitude_rejected=any(message and message.status == "rejected" for message in messages),
     )
     if flow.actor.role != Role.STAFF:
         return RequestView(**data)
@@ -90,7 +94,9 @@ def impacts(flow: Workflow, donor_id: UUID) -> list[ImpactView]:
     result = []
     for use in flow.repos.utilizations.find(lambda item: item.unit_id in units):
         history = donation_history(flow, units[use.unit_id])
+        message = flow.repos.gratitude.get(use.id)
         result.append(ImpactView(id=use.id, hospital_name=history.hospital_name,
             component=history.component, blood_group_label=history.blood_group_label,
-            verified_at=use.verified_at, gratitude=GRATITUDE.get(use.gratitude_template_id or "")))
+            verified_at=use.verified_at,
+            gratitude=GRATITUDE[message.template_id] if message and message.status == "approved" else None))
     return result

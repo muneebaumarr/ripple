@@ -23,6 +23,8 @@ export type BloodRequest = Summary & {
   updated_at: string;
   gratitude_available: boolean;
   gratitude_shared: boolean;
+  gratitude_pending: boolean;
+  gratitude_rejected: boolean;
 };
 export type Unit = { id: string; component: Component; blood_group_label: string; trace_code: string; state: "available" | "reserved" | "used"; donation_id: string | null };
 export type Plan = { id: string; donor_id: string; donor_name: string; donor_location: string; status: "pending_approval" | "approved" | "rejected" | "dispatched" | "closed" };
@@ -32,6 +34,11 @@ export type StaffRequest = BloodRequest & { allocations: Unit[]; compatible_stoc
 export type Candidate = { id: string; name: string; location: string; blood_group_label: string; exact_group: boolean };
 export type Donation = Summary & { verified_at: string; used_at: string | null };
 export type Impact = Summary & { verified_at: string; gratitude: string | null };
+export type Milestone = { kind: "accepted" | "appointment" | "collection" | "allocation" | "utilization"; at: string; appointment_at: string | null };
+export type Certificate = { reference: string; donor_name: string; donation_date: string; verification_status: "Collection verified"; fictional_demo: boolean };
+export type Journey = { id: string; hospital_name: string; milestones: Milestone[]; certificate: Certificate | null };
+export type CommunityImpact = { registered_donors: number; verified_donations: number; fulfilled_requests: number; verified_utilizations: number; fictional_demo: boolean };
+export type GratitudeReview = { id: string; message: string; submitted_at: string; status: "pending" | "approved" | "rejected" };
 
 export type DonorProfile = {
   name: string;
@@ -47,8 +54,8 @@ export type DonorProfile = {
 
 export type DemoSnapshot =
   | { role: "patient"; requests: BloodRequest[]; hospitals: Hospital[] }
-  | { role: "hospital"; requests: StaffRequest[]; inventory: Unit[] }
-  | { role: "donor"; donor: DonorProfile; invitations: Invitation[]; history: Donation[]; impact: Impact[] };
+  | { role: "hospital"; requests: StaffRequest[]; inventory: Unit[]; gratitude: GratitudeReview[] }
+  | { role: "donor"; donor: DonorProfile; invitations: Invitation[]; history: Donation[]; impact: Impact[]; journeys: Journey[]; community: CommunityImpact };
 
 export type GratitudeTemplate = "kindness" | "showing_up";
 export const gratitudeChoices: Record<GratitudeTemplate, string> = {
@@ -65,4 +72,5 @@ export type DemoAction =
   | { type: "collect"; id: string; invitationId: string; traceCode: string }
   | { type: "schedule"; id: string; appointment: string }
   | { type: "eligible" | "ineligible"; id: string }
-  | { type: "gratitude"; id: string; template: GratitudeTemplate };
+  | { type: "gratitude"; id: string; template: GratitudeTemplate }
+  | { type: "moderateGratitude"; id: string; decision: "approve" | "reject" };

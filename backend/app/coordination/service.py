@@ -8,6 +8,7 @@ from app.coordination.models import (
     Plan, PlanStatus, Role, Utilization,
 )
 from app.inventory.compatibility import potential_match
+from app.coordination.gratitude import Gratitude, TemplateId
 from app.inventory.models import ComponentUnit, UnitState
 from app.ports.repositories import Repositories
 from app.requests.models import BloodComponent, BloodRequest, InventoryOutcome, RequestStatus, Urgency
@@ -256,7 +257,8 @@ class Workflow:
                     and potential_match(request.component, donor.blood_group_label, request.blood_group_label),
                     "Update your outreach preferences before accepting this invitation.")
         status = InvitationStatus.ACCEPTED if decision == "accept" else InvitationStatus.DECLINED
-        return self.update_invitation(invitation, f"invitation_{status}", status=status)
+        return self.update_invitation(invitation, f"invitation_{status}", status=status,
+                                      accepted_at=now() if status == InvitationStatus.ACCEPTED else None)
 
     def update_invitation(self, invitation: Invitation, action: str, **changes) -> Invitation:
         updated = replace(invitation, **changes)
@@ -288,7 +290,7 @@ class Workflow:
             and item.status == InvitationStatus.ACCEPTED), "The donor already has an appointment at this time.")
         if invitation.appointment == time:
             return invitation
-        return self.update_invitation(invitation, "appointment_scheduled", appointment=time,
+        return self.update_invitation(invitation, "appointment_scheduled", appointment=time, appointment_scheduled_at=now(),
                                       eligibility=None, eligibility_at=None, eligibility_by=None)
 
     def eligibility(self, invitation_id: UUID, decision: Literal["eligible", "ineligible"]) -> Invitation:
@@ -309,7 +311,7 @@ class Workflow:
         require(len(self.allocations(request)) < request.quantity, "The full quantity is already allocated.")
         require(not self.repos.inventory.find(lambda item: item.hospital_id == request.hospital_id
                     and item.trace_code.casefold() == trace_code.casefold()), "This trace code is already recorded.")
-        item = Donation(uuid4(), invitation.id, request.id, donor.id, uuid4(), self.actor.id, now())
+        item = Donation(uuid4(), invitation.id, request.id, donor.id, uuid4(), self.actor.id, now(), donor_name=donor.name)
         unit = ComponentUnit(item.unit_id, request.hospital_id, trace_code, request.component,
                              donor.blood_group_label, UnitState.RESERVED, request.id, item.id)
         self.repos.donations.save(item)
@@ -335,15 +337,27 @@ class Workflow:
         self.audit("utilization_verified", use.id)
         return use
 
-    def gratitude(self, request_id: UUID, template_id: str) -> Utilization:
+    def gratitude(self, request_id: UUID, template_id: TemplateId) -> Gratitude:
         self.role(Role.PATIENT)
         request = self.request(request_id)
         donor_units = {unit.id for unit in self.allocations(request) if unit.donation_id}
         uses = sorted(self.repos.utilizations.find(lambda item: item.unit_id in donor_units), key=lambda item: item.verified_at)
         require(bool(uses), "Gratitude is available after a donor contribution has been used.")
-        use = next((item for item in uses if not item.gratitude_template_id), None)
-        require(use is not None, "Gratitude has already been shared for these donations.")
-        updated = replace(use, gratitude_template_id=template_id)
-        self.repos.utilizations.save(updated)
-        self.audit("gratitude_shared", use.id)
+        use = next((item for item in uses if not self.repos.gratitude.get(item.id)), None)
+        require(use is not None, "Gratitude has already been submitted for these donations.")
+        message = Gratitude(found(use).id, template_id, now())
+        self.repos.gratitude.save(message)
+        self.audit("gratitude_submitted", message.id)
+        return message
+
+    def moderate_gratitude(self, message_id: UUID, decision: Literal["approve", "reject"]) -> Gratitude:
+        self.staff()
+        use = found(self.repos.utilizations.get(message_id))
+        self.staff_request(use.request_id)
+        message = found(self.repos.gratitude.get(message_id))
+        require(message.status == "pending", "Gratitude has already been reviewed.")
+        status = "approved" if decision == "approve" else "rejected"
+        updated = replace(message, status=status, reviewed_by=self.actor.id, reviewed_at=now())
+        self.repos.gratitude.save(updated)
+        self.audit(f"gratitude_{status}", message.id)
         return updated
