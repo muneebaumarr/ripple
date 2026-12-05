@@ -1,4 +1,4 @@
-﻿# Implementation plan
+# Implementation plan
 
 Treat 13 hours as a planning budget for one synthetic end-to-end demo. Phase 00 is the contract deliverable. Times are estimates. Review each phase's results before beginning the next.
 
@@ -8,7 +8,7 @@ Treat 13 hours as a planning budget for one synthetic end-to-end demo. Phase 00 
 | 01 Foundation | 1.25 h | Establish frontend, backend, env examples and test entry points on the app branch. Verify a clean install, frontend build and API health response. Confirm runtime versions against dependencies. |
 | 02 Website and interfaces | 2.0 h | Build one reachable view per role and connect controls to the typed API boundary. Check keyboard use and narrow and wide layouts. |
 | 03 Core backend | 3.0 h | Implement scoped requests, staff verification, inventory and atomic transitions with in-memory fixtures. Test stock fulfillment and authorization. |
-| 04 Coordination | 2.0 h | Implement planner port, consent filtering, agent proposal, approval, simulated dispatch and decline retry. Test denial before approval and deduplication. |
+| 04 Coordination | 2.0 h | Implement the provider-independent tool-calling interface with a real LLM adapter, consent filtering, agent proposal, approval, simulated dispatch and decline retry. Exercise actual tool calling for the final hackathon demo and use a scripted adapter for development and automated tests. Test denial before approval and deduplication. |
 | 05 Verified impact | 1.75 h | Implement eligibility, collection, traceable use, donor impact and template gratitude. Test separation and access. |
 | 06 Integration and testing | 1.0 h | Run both demo journeys and review the Supabase draft with the teammate. Schedule actual adapter integration against the agreed schema when available. |
 | 07 Deployment and submission | 1.0 h | Rehearse with fictional fixtures and prepare local demo instructions and submission. Hosted deployment depends on integrated identity and persistence. |

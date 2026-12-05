@@ -1,4 +1,4 @@
-﻿# Ripple product requirements
+# Ripple product requirements
 
 ## Problem Statement
 
@@ -8,7 +8,7 @@ Patients and families need a clear way to ask for blood and see what a hospital 
 
 Build a responsive website for the SOFTCOM’27 GIKI Hackathon under Agentic AI for Humanity. The synthetic demo follows one patient request through hospital verification, an inventory check, approved donor outreach, a donor response, and separately verified collection and component use. The donor can see verified impact and receive optional anonymous gratitude. A second prepared scenario shows inventory fulfillment without outreach.
 
-The 13-hour MVP uses localhost demo identities, in-memory storage, simulated delivery, and one component and unit per request. Demonstrate decline and substitution with two fictional donors. Stage provider-independent tool calling behind a scripted planner for a reliable demo. Live delivery, public accounts, durable storage, multiple units per request and recognition or service records are follow-up scope.
+The 13-hour MVP uses localhost demo identities, in-memory storage, simulated delivery, and one component and unit per request. Demonstrate decline and substitution with two fictional donors. The final hackathon implementation must use actual LLM tool calling through a provider-independent interface. Use a scripted planner only for development and automated tests. Live delivery, public accounts, durable storage, multiple units per request and recognition or service records are follow-up scope.
 
 ## User Stories
 
