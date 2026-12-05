@@ -5,7 +5,7 @@ The approved Phase 02 website is the visual and editorial reference. Use the ren
 ## Brand and typography
 
 - Use the heart drop wordmark from the shared [Brand component](../frontend/src/components/Navbar.tsx). The deep red droplet has a white heart at its center and sits beside “Ripple.” Use it consistently in the header and footer.
-- Use self-hosted Plus Jakarta Sans Variable. The landing headline uses heavy weight, compact spacing and a red third line. Use the shared section title style for dashboards and keep paragraph line spacing generous.
+- Use self-hosted Plus Jakarta Sans Variable for body text and controls. The landing headline uses a serif display face with compact spacing and deep burgundy emphasis. Use the shared section title style for dashboards and keep paragraph line spacing generous.
 - Use Lucide glyphs for recognizable actions. The dimensional `ripple-icon` treatment pairs a deep red glyph with a soft blush tile, a light edge and a subtle shadow. Use it for items such as journey steps, registration choices and donor shortcuts. Keep standalone interaction icons simple. Pair icons with visible labels and hide decorative glyphs from assistive technology.
 
 | Token | Value | Use |
@@ -20,13 +20,13 @@ The approved Phase 02 website is the visual and editorial reference. Use the ren
 
 ## Photography
 
-Use respectful, documentary-style images of people in a community setting. The approved photos use warm daylight, natural expressions, warm ivory and muted rose, and face-centered crops that remain legible on mobile. Keep the landing donor portrait and curved red edge, the volunteer image in the role picker, and the donor community image. Current images depict fictional people and have generation provenance in the [Phase 02 report](phase-02-report.md#screenshots). Retain visible disclosure when an image could be read as a real donor story. Use local compressed assets, documented rights or consent for replacements, descriptive alt text for informative images and empty alt text for decorative images. Reserve the display area, give the leading hero photo high priority and lazy-load below-the-fold imagery.
+Use respectful, documentary-style images with warm daylight, natural expressions and muted color. The landing hero uses a generated fictional scene of a child receiving blood while a parent holds their hand. Keep the transfusion bag, the child’s face, the parent’s hand and the fictional image caption visible. Keep the volunteer image in the role picker and the donor community image. Earlier imagery has generation provenance in the [Phase 02 report](phase-02-report.md#screenshots). Retain visible disclosure when an image could be read as a real donor story. Use local compressed assets, documented rights or consent for replacements, descriptive alt text for informative images and empty alt text for decorative images. Reserve the display area, give the leading hero photo high priority and lazy-load below-the-fold imagery.
 
 ## Responsive layout
 
 | Screen | Approved structure |
 | --- | --- |
-| Landing | Compact navigation, headline and photography, donor and patient actions, journey, verified impact, community participation, FAQs and closing invitation. Use a split hero on wide screens and place the photo between copy and actions on mobile. |
+| Landing | Compact navigation, headline and photography, donor and patient actions, journey, verified impact, community participation, FAQs and closing invitation. Use a split hero on wide screens and stack the copy and actions above the photo on mobile. |
 | Onboarding | Centered warm card, branded header, back link and two-step progress. Present the volunteer image and donor or patient role choice before opening the chosen form. |
 | Donor | Welcome and availability, nearby requests banner, donation shortcuts, appointments and history, verified impact and optional recognition. Keep the community section below the workflow. |
 | Patient | Shared demo banner and role navigation. Put the request form and status timeline alongside each other where space allows. Stack them on narrow screens. Show optional anonymous gratitude only after verified use. |
@@ -36,7 +36,7 @@ Use the shared `site-width`, Card, Badge, Button, Input and Select. Preserve the
 
 ## Approved copy
 
-- Landing headline “Every donation. A connection. A difference.” Supporting copy “Join a community of kind people who give blood and see the real impact of their help.” Actions “Join as a donor” and “I need blood.”
+- Landing headline “Somewhere, a family is waiting.” Supporting copy “For a child who needs blood, a stranger’s kindness can mean another chance.” Actions “Join as a donor” and “I need blood.”
 - Onboarding “Join your community of lifesavers” and “One small act can mean everything.” Role choices “I want to help” and “I need blood.”
 - Donor “Your kindness can help someone today.” Use “Donate when you are ready,” “Nearby blood requests,” and “See where your kindness went.”
 - Use “Donation completed” after verified collection and “Blood use verified by the hospital” after verified utilization. Keep requests, impact counts and gratitude grounded in their corresponding records. Identify fictional demo content and keep recipient identity private.

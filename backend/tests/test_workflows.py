@@ -19,7 +19,7 @@ def auth(actor):
 
 @pytest.fixture
 def client():
-    app = create_app(Settings(environment="development", demo_mode=True))
+    app = create_app(Settings(_env_file=None, environment="development", demo_mode=True))
     with TestClient(app, base_url="http://localhost", client=("127.0.0.1", 12345)) as client:
         yield client
 
@@ -59,16 +59,33 @@ def confirm_use(client, path, unit):
     return post(client, path + "/utilization", body={"unit_id": unit, "confirmed": True})
 
 
+def test_public_availability_filters_stock_without_exposing_private_records(client):
+    payload = {"area": "  ISLAMABAD ", "blood_group": "O+", "component": "red_cells"}
+    def search(**changes):
+        response = client.post("/api/v1/blood-availability", json=payload | changes)
+        assert response.headers["Cache-Control"] == "no-store"
+        return success(response)
+
+    assert search() == {"hospitals": [{"name": CEDAR.name, "area": CEDAR.area}], "fictional_demo": True}
+    assert search(area="Rawalpindi")["hospitals"] == []
+    assert search(blood_group="A+")["hospitals"] == []
+    assert search(component="plasma")["hospitals"] == []
+    path = "/requests/" + create(client, quantity=2)
+    for unit in verify(client, path)["compatible_stock"]:
+        success(inventory(client, path, "reserve", unit_id=unit["id"], confirmed=True))
+    assert search()["hospitals"] == []
+
+
 def test_demo_identity_is_loopback_and_production_fails_closed():
     with pytest.raises(ValidationError):
-        Settings(environment="production", demo_mode=True)
+        Settings(_env_file=None, environment="production", demo_mode=True)
     with pytest.raises(ValidationError):
-        Settings(environment="development", demo_mode=True, cors_origins=["https://ripple.example"])
-    with TestClient(create_app(Settings(environment="production", demo_mode=False))) as client:
+        Settings(_env_file=None, environment="development", demo_mode=True, cors_origins=["https://ripple.example"])
+    with TestClient(create_app(Settings(_env_file=None, environment="production", demo_mode=False))) as client:
         response = client.get("/api/v1/requests", headers={**auth("hospital"), "X-Role": "hospital"})
         assert response.status_code == 401
         assert response.json()["code"] == "unauthorized"
-    app = create_app(Settings(environment="development", demo_mode=True))
+    app = create_app(Settings(_env_file=None, environment="development", demo_mode=True))
     with TestClient(app, base_url="http://localhost", client=("192.0.2.10", 12345)) as client:
         assert get(client, "/requests").status_code == 403
     with TestClient(app, base_url="http://demo.example", client=("127.0.0.1", 12345)) as client:

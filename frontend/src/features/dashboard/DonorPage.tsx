@@ -5,6 +5,8 @@ import { useDemo } from "../demo/DemoProvider";
 import { Select } from "../../components/ui/Select";
 import { Empty, RequestSummary, Section } from "../demo/sections";
 import { AppreciationCertificate } from "./AppreciationCertificate";
+import { localDemo } from "../auth/AccountSession";
+import { DonorOnboarding } from "../auth/DonorOnboarding";
 
 const displayDate = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeZone: "Asia/Karachi" });
 const displayAppointment = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Karachi" });
@@ -14,7 +16,7 @@ const milestoneCopy = {
 };
 
 export function DonorPage() {
-  const { data, execute, busy, donorActor, selectDonor } = useDemo();
+  const { data, execute, busy, donorActor, selectDonor, needsProfile } = useDemo();
   const dashboard = data?.role === "donor" ? data : null;
   const donor = dashboard?.donor;
   const invitations = dashboard?.invitations.filter((item) => item.status === "pending") ?? [];
@@ -35,6 +37,7 @@ export function DonorPage() {
         </label>}
         </div>
       </header>
+      {needsProfile && <Section title="Your donor profile"><DonorOnboarding edit={false} /></Section>}
       {dashboard && <>
         <a href="#nearby-requests" className="flex scroll-mt-4 items-center gap-3 rounded-3xl bg-ripple-red px-4 py-4 text-white hover:bg-[#84232b] sm:px-6">
           <span className="ripple-icon" aria-hidden="true"><MapPin size={22} /></span>
@@ -118,11 +121,11 @@ export function DonorPage() {
         </div>
         <img src="/images/community-donation.jpg" alt="" width={1536} height={1024} loading="lazy" decoding="async" className="h-48 w-full object-cover sm:h-full" />
       </section>}
-      <div className="max-w-xs">
+      {localDemo && <div className="max-w-xs">
         <Select label="Fictional donor view" value={donorActor} disabled={busy} onChange={(event) => selectDonor(event.target.value === "bilal" ? "bilal" : "amina")} options={[
           { value: "amina", label: "Amina" }, { value: "bilal", label: "Bilal" },
         ]} />
-      </div>
+      </div>}
     </>
   );
 }

@@ -1,6 +1,6 @@
 ﻿# Database contract draft
 
-Proposed logical records for review with the database owner. The database teammate owns the physical schema, migrations, authentication mapping and security policies. Phase 00 defines the interface for a process-local in-memory implementation.
+Historical Phase 00 proposal for the process-local adapter. The [Phase 06 report](phase-06-report.md) and [versioned migration](../supabase/migrations/202612050001_ripple.sql) define the implemented PostgreSQL contract and deployment procedure.
 
 | Record | Required identifiers and facts |
 | --- | --- |

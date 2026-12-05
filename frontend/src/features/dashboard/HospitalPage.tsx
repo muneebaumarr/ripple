@@ -8,6 +8,7 @@ import { components } from "../demo/models";
 import type { Candidate, StaffInvitation, StaffRequest } from "../demo/models";
 import { Empty, RequestList, Section } from "../demo/sections";
 import { displayGroup, loadCandidates } from "../demo/service";
+import { useAccount } from "../auth/AccountSession";
 
 export function HospitalPage() {
   const { data, execute, busy, retry } = useDemo();
@@ -110,6 +111,7 @@ function InventoryControls({ request }: { request: StaffRequest }) {
 }
 
 function OutreachControls({ request }: { request: StaffRequest }) {
+  const { token } = useAccount();
   const { execute, busy } = useDemo();
   const [candidates, setCandidates] = useState<Candidate[] | null>(null);
   const [error, setError] = useState("");
@@ -118,7 +120,7 @@ function OutreachControls({ request }: { request: StaffRequest }) {
   useEffect(() => {
     const controller = new AbortController();
     if (!review || plan) return;
-    void loadCandidates(request.id, controller.signal).then(
+    void loadCandidates(request.id, controller.signal, token).then(
       (items) => { if (!controller.signal.aborted) setCandidates(items); },
       (reason: unknown) => { if (!controller.signal.aborted) setError(reason instanceof Error ? reason.message : "Could not load candidates."); },
     );

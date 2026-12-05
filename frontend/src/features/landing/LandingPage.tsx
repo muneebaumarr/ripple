@@ -1,4 +1,5 @@
 import { ArrowRight, CalendarHeart, ClipboardCheck, Droplet, HandHeart, Heart, ShieldCheck } from "lucide-react";
+import { Link } from "react-router";
 import { ButtonLink } from "../../components/ui/Button";
 
 const steps = [
@@ -18,37 +19,39 @@ const answers = [
 export function LandingPage() {
   return (
     <>
-      <section className="site-width grid items-center gap-x-12 gap-y-6 py-10 md:grid-cols-2 md:grid-rows-[1fr_1fr] md:py-16 lg:py-20">
-        <div className="md:self-end">
-          <h1 className="text-[clamp(2.65rem,6.3vw,5.3rem)] font-extrabold leading-[1.03] tracking-[-0.055em]">
-            Every donation.<br /> A connection.<br /> <span className="text-ripple-red">A difference.</span>
-          </h1>
-          <p className="mt-6 max-w-md text-base leading-8 text-[#514643] sm:text-lg">
-            Join a community of kind people who give blood and see the real impact of their help.
-          </p>
-        </div>
-        <div className="md:col-start-1 md:row-start-2 md:self-start">
-          <div className="grid gap-3 sm:flex sm:flex-wrap">
-            <ButtonLink to="/register?role=donor">Join as a donor <ArrowRight size={16} aria-hidden="true" /></ButtonLink>
-            <ButtonLink to="/register?role=patient" variant="secondary">I need blood</ButtonLink>
+      <section aria-labelledby="landing-title" className="bg-[#fbf5ef]">
+        <div className="site-width grid items-center gap-8 pb-10 pt-11 sm:pb-14 sm:pt-16 md:grid-cols-[0.92fr_1.08fr] md:gap-10 lg:gap-14 lg:py-20">
+          <div>
+            <div aria-hidden="true" className="mb-6 flex items-center gap-3 text-ripple-red">
+              <span className="h-px w-9 bg-current" />
+              <Heart size={14} strokeWidth={1.7} />
+            </div>
+            <h1 id="landing-title" className="font-serif text-[clamp(2.7rem,5.8vw,5.1rem)] leading-[1.03] tracking-[-0.05em] text-[#30201e]">
+              Somewhere, <span className="block text-[#601b25]">a family is waiting.</span>
+            </h1>
+            <p className="mt-5 max-w-[32rem] text-base leading-7 text-[#514643] sm:mt-6 sm:text-lg sm:leading-8">
+              For a child who needs blood, a stranger’s kindness can mean another chance.
+            </p>
+            <div className="mt-7 grid gap-3 sm:flex sm:flex-wrap">
+              <ButtonLink to="/register?role=donor">Join as a donor <ArrowRight size={16} aria-hidden="true" /></ButtonLink>
+              <ButtonLink to="/find-blood" variant="secondary">I need blood</ButtonLink>
+            </div>
+            <p className="mt-4 text-sm text-ripple-muted">Already have an account? <Link to="/login" className="font-bold text-ripple-red underline underline-offset-4">Sign in</Link></p>
           </div>
-          <p className="mt-5 text-sm text-ripple-muted">Already have an account? <a href="/login" className="font-bold text-ripple-red underline">Sign in</a></p>
+          <figure>
+            <img src="/images/child-receiving-blood.jpg" alt="A parent holds a child’s hand during a blood transfusion in a hospital." width={1448} height={1086} fetchPriority="high" decoding="async" className="aspect-[4/3] h-auto w-full rounded-[1.75rem] border border-[#e8d8cd] bg-ripple-rose object-cover sm:rounded-[2.25rem]" />
+            <figcaption className="mt-3 text-right text-xs text-ripple-muted">Illustration with fictional people</figcaption>
+          </figure>
         </div>
-        <figure className="row-start-2 md:col-start-2 md:row-span-2 md:row-start-1">
-          <div className="ripple-photo">
-            <img src="/images/donor-in-chair.jpg" alt="A smiling donor sitting in a chair at a community donation center" width={1122} height={1402} fetchPriority="high" className="aspect-[4/3] h-auto w-full bg-ripple-rose object-cover object-[50%_40%] md:aspect-[1/1]" />
-          </div>
-          <figcaption className="mt-2 text-right text-xs text-[#645653]">Illustration with fictional people</figcaption>
-        </figure>
       </section>
 
       <section id="how" className="scroll-mt-6 border-y border-[#eaded8] bg-white">
         <div className="site-width py-14 md:py-20">
-          <h2 className="section-title">How Ripple works</h2>
-          <p className="mt-3 max-w-xl text-[#514643]">Follow a donation from a request for help to verified use.</p>
-          <ol className="mt-9 grid gap-x-8 gap-y-8 sm:grid-cols-2 lg:grid-cols-4">
+          <h2 className="section-title text-center">How Ripple works</h2>
+          <p className="mx-auto mt-3 max-w-xl text-center text-[#514643]">Follow a donation from a request for help to verified use.</p>
+          <ol className="mt-9 grid gap-6 sm:grid-cols-2 lg:mt-12 lg:grid-cols-4">
             {steps.map(({ title, detail, icon: Icon }) => (
-              <li key={title} className="border-t border-[#eaded8] pt-5">
+              <li key={title} className="border-t border-[#eaded8] pt-5 lg:pt-6">
                 <span className="ripple-icon"><Icon size={22} aria-hidden="true" /></span>
                 <h3 className="mt-4 text-lg font-extrabold">{title}</h3>
                 <p className="mt-2 text-sm leading-7 text-[#514643]">{detail}</p>

@@ -32,8 +32,7 @@ export function localDemoToken(actor: DemoActor): string {
   return `ripple-demo:${actor}`;
 }
 
-export async function loadDemo(actor: DemoActor, signal?: AbortSignal): Promise<DemoSnapshot> {
-  const token = localDemoToken(actor);
+export async function loadDemo(actor: DemoActor, signal?: AbortSignal, token = localDemoToken(actor)): Promise<DemoSnapshot> {
   if (actor === "patient") {
     const [requests, hospitals] = await Promise.all([
       api.getAll<BloodRequest>("/requests", token, signal), api.getAll<Hospital>("/hospitals", token, signal),
@@ -68,12 +67,19 @@ export async function loadDemo(actor: DemoActor, signal?: AbortSignal): Promise<
 
 const recentFirst = <T extends BloodRequest>(items: T[]) => items.sort((a, b) => b.updated_at.localeCompare(a.updated_at));
 
-export async function loadCandidates(id: string, signal: AbortSignal) {
-  return api.call<Candidate[]>(`/requests/${id}/candidates`, { token: localDemoToken("hospital"), signal });
+export async function loadCandidates(id: string, signal: AbortSignal, token = localDemoToken("hospital")) {
+  return api.call<Candidate[]>(`/requests/${id}/candidates`, { token, signal });
 }
 
-export async function executeDemo(actor: DemoActor, action: DemoAction, key: string) {
-  const token = localDemoToken(actor);
+export function saveDonorProfile(item: DonorProfile, token: string) {
+  return api.call("/me/donor-profile", { token, method: "PUT", body: {
+    name: item.name, email: item.email, location: item.location, blood_group_label: apiGroup(item.bloodGroup),
+    available: item.available, consent: item.consent, ready_for_screening: item.readyForScreening,
+    recognition: item.recognition, service_record: item.serviceRecord,
+  } });
+}
+
+export async function executeDemo(actor: DemoActor, action: DemoAction, key: string, token = localDemoToken(actor)) {
   const post = (path: string, body?: object) => api.call(path, { token, method: "POST", body, key });
   const put = (path: string, body: object) => api.call(path, { token, method: "PUT", body });
 
@@ -83,12 +89,7 @@ export async function executeDemo(actor: DemoActor, action: DemoAction, key: str
       return post("/requests", { hospital_id: input.hospitalId, blood_group_label: apiGroup(input.bloodGroup),
         component: input.component, urgency: input.urgency, quantity: input.quantity });
     }
-    case "profile": {
-      const item = action.profile;
-      return put("/me/donor-profile", { name: item.name, email: item.email, location: item.location,
-        blood_group_label: apiGroup(item.bloodGroup), available: item.available, consent: item.consent,
-        ready_for_screening: item.readyForScreening, recognition: item.recognition, service_record: item.serviceRecord });
-    }
+    case "profile": return saveDonorProfile(action.profile, token);
     case "available": return put("/me/availability", { available: action.value });
     case "verify":
     case "reject": return post(`/requests/${action.id}/verification`, { decision: action.type });

@@ -7,6 +7,9 @@ All paths below are under `/api/v1`. Use JSON, opaque UUID identifiers, UTC time
 | Method and path | Actor and scope | Input → success |
 | --- | --- | --- |
 | GET /health | Public | — → service status |
+| GET /ready | Public | — → storage and deployment readiness, or HTTP 503 |
+| GET /me | Signed-in account | — → trusted application role |
+| POST /blood-availability | Public | area, blood_group, component → hospitals with exact-match available stock and a fictional-data flag |
 | POST /requests | Patient | hospital_id, component, blood_group_label → Request |
 | GET /requests | Patient or staff | cursor, limit → owned or hospital-assigned Request summaries |
 | GET /requests/{id} | Owner or assigned staff | — → Request |
