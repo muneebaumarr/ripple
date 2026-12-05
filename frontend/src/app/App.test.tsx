@@ -4,10 +4,10 @@ import { describe, expect, it, vi } from "vitest";
 import { App } from "./App";
 import * as session from "../features/auth/AccountSession";
 
-const testAccount = vi.hoisted(() => ({ localDemo: true, role: undefined as "patient" | undefined }));
+const testAccount = vi.hoisted(() => ({ localDemo: true, hosted: false, role: undefined as "patient" | undefined }));
 vi.mock("../features/auth/AccountSession", async (importOriginal) => ({
   ...await importOriginal<typeof session>(),
-  authClient: null,
+  get authClient() { return testAccount.hosted ? {} : null; },
   get localDemo() { return testAccount.localDemo; },
   useAccount: () => ({ role: testAccount.role, loading: false }),
 }));
@@ -18,11 +18,11 @@ function renderRoute(path: string) {
 
 describe("website routes", () => {
   it.each([
-    ["/", "Every donation.", "Frequently asked questions"],
+    ["/", "a family is waiting.", "Frequently asked questions"],
     ["/login", "Log in", 'autoComplete="current-password"'],
     ["/register", "Join your community of lifesavers", "Choose a role"],
     ["/register?role=donor", "Join your community of lifesavers", "Your preferences"],
-    ["/register?role=patient", "Join your community of lifesavers", 'autoComplete="new-password"'],
+    ["/find-blood", "Find blood near you", "Check availability"],
     ["/donor", "Your kindness can help someone today.", "Loading records"],
     ["/patient", "Patient and family view", "Create a blood request"],
     ["/hospital", "Hospital preview", "fictional"],
@@ -36,7 +36,25 @@ describe("website routes", () => {
   it("links both hero actions to the right public registration path", () => {
     const markup = renderRoute("/");
     expect(markup).toContain('href="/register?role=donor"');
-    expect(markup).toContain('href="/register?role=patient"');
+    expect(markup).toContain('href="/find-blood"');
+  });
+
+  it("collects donor details before creating a hosted account", () => {
+    testAccount.localDemo = false;
+    testAccount.hosted = true;
+    try {
+      const markup = renderRoute("/register?role=donor");
+      for (const name of ["name", "email", "location", "bloodGroup", "available", "readyForScreening", "consent", "password"]) {
+        expect(markup).toContain(`name="${name}"`);
+      }
+      expect(markup).toContain("Create account");
+      const patient = renderRoute("/find-blood");
+      expect(patient).toContain('name="bloodGroup"');
+      expect(patient).not.toContain('name="password"');
+    } finally {
+      testAccount.hosted = false;
+      testAccount.localDemo = true;
+    }
   });
 
   it.each(["hospital", "admin"])("does not register a public %s role", (role) => {

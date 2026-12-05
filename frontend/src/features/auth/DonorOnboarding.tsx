@@ -28,21 +28,9 @@ const preferences = [
   ["serviceRecord", "I would like a community service record"],
 ] as const;
 
-export function DonorOnboarding({ edit }: { edit: boolean }) {
-  const { data, execute, busy, failure } = useDemo();
-  const navigate = useNavigate();
-  const [error, setError] = useState("");
-  const profile = edit && data?.role === "donor" ? data.donor : undefined;
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const profile = parseDonor(new FormData(event.currentTarget));
-    if (!profile) { setError("Check your name, email, location and blood group."); return; }
-    if (await execute({ type: "profile", profile }, "Your preferences were saved.")) navigate("/donor");
-  }
-  if (edit && !profile) return <DemoFeedback />;
+export function DonorFields({ profile }: { profile?: DonorProfile }) {
   return (
-    <form className="grid gap-4" onSubmit={submit}>
-      <p className="text-sm leading-6">{localDemo ? "Use fictional details. Your choices are saved in this local demo." : "Choose when and how you would like to help."}</p>
+    <>
       <div className="grid gap-4 sm:grid-cols-2">
         <Input label="Full name" name="name" autoComplete="name" required maxLength={80} defaultValue={profile?.name} />
         <Input label="Email" name="email" type="email" autoComplete="email" required defaultValue={profile?.email} />
@@ -53,6 +41,27 @@ export function DonorOnboarding({ edit }: { edit: boolean }) {
         <legend className="mb-3 font-extrabold">Your preferences</legend>
         {preferences.map(([name, label]) => <label key={name} className="flex items-start gap-3"><input type="checkbox" name={name} defaultChecked={profile?.[name]} className="mt-1 size-4 accent-ripple-red" />{label}</label>)}
       </fieldset>
+    </>
+  );
+}
+
+export function DonorOnboarding({ edit, initialProfile }: { edit: boolean; initialProfile?: DonorProfile }) {
+  const { data, execute, busy, failure } = useDemo();
+  const navigate = useNavigate();
+  const [error, setError] = useState("");
+  const profile = edit && data?.role === "donor" ? data.donor : initialProfile;
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const profile = parseDonor(new FormData(event.currentTarget));
+    if (!profile) { setError("Check your name, email, location and blood group."); return; }
+    setError("");
+    if (await execute({ type: "profile", profile }, "Your preferences were saved.")) navigate("/donor");
+  }
+  if (edit && !profile) return <DemoFeedback />;
+  return (
+    <form className="grid gap-4" onSubmit={submit}>
+      <p className="text-sm leading-6">{localDemo ? "Use fictional details. Your choices are saved in this local demo." : "Choose when and how you would like to help."}</p>
+      <DonorFields profile={profile} />
       {error && <p role="alert" className="text-sm text-ripple-red">{error}</p>}
       {failure && <p role="alert" className="text-sm text-ripple-red">{failure}</p>}
       <Button type="submit" disabled={(localDemo && !data) || busy} className="justify-self-start">{localDemo ? "Save demo preferences" : "Save preferences"}</Button>

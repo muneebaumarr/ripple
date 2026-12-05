@@ -59,6 +59,23 @@ def confirm_use(client, path, unit):
     return post(client, path + "/utilization", body={"unit_id": unit, "confirmed": True})
 
 
+def test_public_availability_filters_stock_without_exposing_private_records(client):
+    payload = {"area": "  ISLAMABAD ", "blood_group": "O+", "component": "red_cells"}
+    def search(**changes):
+        response = client.post("/api/v1/blood-availability", json=payload | changes)
+        assert response.headers["Cache-Control"] == "no-store"
+        return success(response)
+
+    assert search() == {"hospitals": [{"name": CEDAR.name, "area": CEDAR.area}], "fictional_demo": True}
+    assert search(area="Rawalpindi")["hospitals"] == []
+    assert search(blood_group="A+")["hospitals"] == []
+    assert search(component="plasma")["hospitals"] == []
+    path = "/requests/" + create(client, quantity=2)
+    for unit in verify(client, path)["compatible_stock"]:
+        success(inventory(client, path, "reserve", unit_id=unit["id"], confirmed=True))
+    assert search()["hospitals"] == []
+
+
 def test_demo_identity_is_loopback_and_production_fails_closed():
     with pytest.raises(ValidationError):
         Settings(_env_file=None, environment="production", demo_mode=True)

@@ -12,6 +12,7 @@ export function Footer() {
           <Link to="/hospital" className="hover:underline">Hospital demo</Link>
         </nav>
       </div>
+      <p className="site-width pb-5 text-xs leading-5 text-ripple-muted">Hackathon demonstration with fictional records. Ripple is not an operational medical service.</p>
     </footer>
   );
 }
