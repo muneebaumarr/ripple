@@ -1,0 +1,24 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ripple-red: #a52b35;
+  --color-ripple-rose: #f9e9e7;
+  --color-ripple-white: #faf8f4;
+  --color-ripple-charcoal: #252525;
+  --color-ripple-green: #527b65;
+  --font-sans: "Plus Jakarta Sans Variable", sans-serif;
+}
+
+@layer base {
+  body {
+    @apply bg-ripple-white font-sans text-ripple-charcoal antialiased;
+  }
+
+  :focus-visible {
+    @apply outline-2 outline-offset-4 outline-ripple-red;
+  }
+
+  ::selection {
+    @apply bg-ripple-rose text-ripple-charcoal;
+  }
+}
