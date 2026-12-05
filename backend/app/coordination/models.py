@@ -86,6 +86,8 @@ class Invitation:
     eligibility: Literal["eligible", "ineligible"] | None = None
     eligibility_by: UUID | None = None
     eligibility_at: datetime | None = None
+    accepted_at: datetime | None = None
+    appointment_scheduled_at: datetime | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -97,6 +99,7 @@ class Donation:
     unit_id: UUID
     verifier_id: UUID
     verified_at: datetime
+    donor_name: str | None = None
 
 
 @dataclass(frozen=True, slots=True)

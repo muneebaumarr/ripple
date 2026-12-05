@@ -61,12 +61,14 @@ export function PatientPage() {
                   {steps.map(({ stage, label }, index) => <li key={stage} aria-current={index === current ? "step" : undefined} className={index <= current ? "font-bold text-[#365743]" : "text-[#645653]"}>{label}{index === current ? " · Current step" : ""}</li>)}
                 </ol>}
                 {request.gratitude_shared && <p className="text-sm text-[#365743]">Anonymous gratitude shared.</p>}
+                {request.gratitude_pending && <p className="text-sm text-ripple-muted">Your anonymous thank you is awaiting hospital review.</p>}
+                {request.gratitude_rejected && <p className="text-sm text-ripple-muted">The hospital did not approve your thank you for sharing.</p>}
                 {request.gratitude_available && (
                   <form className="grid gap-3" onSubmit={(event) => {
                     event.preventDefault();
                     const template = new FormData(event.currentTarget).get("gratitude");
                     if (template === "kindness" || template === "showing_up") {
-                      void execute({ type: "gratitude", id: request.id, template }, "Your anonymous thank you was shared in the demo.");
+                      void execute({ type: "gratitude", id: request.id, template }, "Your anonymous thank you was submitted for hospital review.");
                     }
                   }}>
                     <Select label="Anonymous thank you" name="gratitude" options={options(gratitudeChoices)} />

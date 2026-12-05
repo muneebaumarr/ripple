@@ -103,12 +103,6 @@ class UtilizationInput(Input):
     confirmed: StrictBool
 
 
-GRATITUDE = {
-    "kindness": "Thank you for taking the time to give. Your kindness meant a great deal.",
-    "showing_up": "Thank you for showing up for someone you have never met.",
-}
-
-
 class GratitudeInput(Input):
     template_id: Literal["kindness", "showing_up"]
 
@@ -189,6 +183,8 @@ class RequestView(View):
     outreach_started: bool
     gratitude_available: bool
     gratitude_shared: bool
+    gratitude_pending: bool
+    gratitude_rejected: bool
 
 
 class StaffRequestView(RequestView):
