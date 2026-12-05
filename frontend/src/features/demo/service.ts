@@ -1,73 +1,109 @@
-import { gratitudeTemplates, hospitals, initialDemo } from "./fixtures";
+import { api } from "../../lib/api/client";
 import { bloodGroups, components, urgencies } from "./models";
-import type { DemoAction, DemoRequest, DemoSnapshot, RequestInput } from "./models";
+import type {
+  BloodGroup, BloodRequest, Candidate, DemoAction, DemoActor, DemoSnapshot, Donation,
+  DonorProfile, Hospital, Impact, Invitation, RequestInput, StaffRequest, Unit,
+} from "./models";
 
-export interface DemoService {
-  load(): Promise<DemoSnapshot>;
-  execute(action: DemoAction): DemoSnapshot;
-}
+type ServerProfile = {
+  name: string; email: string; blood_group_label: string; location: string; available: boolean;
+  consent: boolean; ready_for_screening: boolean; recognition: boolean; service_record: boolean;
+};
 
-export function parseRequest(form: FormData): RequestInput | null {
+export function parseRequest(form: FormData, hospitals: readonly Hospital[]): RequestInput | null {
   const hospitalId = form.get("hospitalId");
   const bloodGroup = bloodGroups.find((group) => group === form.get("bloodGroup"));
   const component = (Object.keys(components) as RequestInput["component"][]).find((key) => key === form.get("component"));
   const urgency = (Object.keys(urgencies) as RequestInput["urgency"][]).find((key) => key === form.get("urgency"));
-  if (typeof hospitalId !== "string" || !hospitals.some(({ id }) => id === hospitalId) || !bloodGroup || !component || !urgency) return null;
-  return { hospitalId, bloodGroup, component, urgency };
+  const quantity = Number(form.get("quantity"));
+  if (typeof hospitalId !== "string" || !hospitals.some(({ id }) => id === hospitalId) || !bloodGroup || !component || !urgency
+      || !Number.isInteger(quantity) || quantity < 1 || quantity > 20) return null;
+  return { hospitalId, bloodGroup, component, urgency, quantity };
 }
 
-function changeRequest(request: DemoRequest, action: Exclude<DemoAction, { type: "create" | "profile" | "available" }>, donor: DemoSnapshot["donor"]): DemoRequest {
-  switch (action.type) {
-    case "verify":
-      if (request.stage === "submitted") return { ...request, stage: "verified" };
-      break;
-    case "approve":
-      if (request.stage === "verified" && donor.consent && donor.available) return { ...request, stage: "approved" };
-      break;
-    case "accept":
-      if (request.stage === "approved" && !request.declined && donor.available && donor.consent) return { ...request, stage: "appointed" };
-      break;
-    case "decline":
-      if (request.stage === "approved" && !request.declined) return { ...request, declined: true };
-      break;
-    case "schedule":
-      if (request.stage === "appointed" && action.appointment.trim()) return { ...request, appointment: action.appointment };
-      break;
-    case "collect":
-      if (request.stage === "appointed" && request.appointment) return { ...request, stage: "collected" };
-      break;
-    case "use":
-      if (request.stage === "collected") return { ...request, stage: "used", usedAt: new Date().toISOString() };
-      break;
-    case "gratitude":
-      if (request.owned && request.stage === "used" && !request.gratitude && gratitudeTemplates.some((template) => template === action.template)) {
-        return { ...request, gratitude: action.template };
-      }
-      break;
+export function displayGroup(group: string) { return group.replace("-", "−"); }
+function apiGroup(group: BloodGroup) { return group.replace("−", "-"); }
+
+function localDemoToken(actor: DemoActor): string {
+  const local = typeof window === "undefined" || ["localhost", "127.0.0.1", "[::1]"].includes(window.location.hostname);
+  if (!local || import.meta.env.VITE_RIPPLE_DEMO !== "true") {
+    throw new Error("The fictional demo is only available from a configured local installation.");
   }
-  throw new Error("This action is unavailable for the current step.");
+  return `ripple-demo:${actor}`;
 }
 
-export function createDemoService(): DemoService {
-  let snapshot = initialDemo();
+export async function loadDemo(actor: DemoActor, signal?: AbortSignal): Promise<DemoSnapshot> {
+  const token = localDemoToken(actor);
+  if (actor === "patient") {
+    const [requests, hospitals] = await Promise.all([
+      api.getAll<BloodRequest>("/requests", token, signal), api.getAll<Hospital>("/hospitals", token, signal),
+    ]);
+    return { role: "patient", requests: recentFirst(requests), hospitals };
+  }
+  if (actor === "hospital") {
+    const [requests, inventory] = await Promise.all([
+      api.getAll<StaffRequest>("/requests", token, signal), api.getAll<Unit>("/inventory", token, signal),
+    ]);
+    return { role: "hospital", requests: recentFirst(requests), inventory };
+  }
+  const [profile, invitations, history, impact] = await Promise.all([
+    api.call<ServerProfile>("/me/donor-profile", { token, signal }),
+    api.getAll<Invitation>("/me/notifications", token, signal),
+    api.getAll<Donation>("/me/donations", token, signal),
+    api.getAll<Impact>("/me/impact", token, signal),
+  ]);
+  const bloodGroup = bloodGroups.find((group) => apiGroup(group) === profile.blood_group_label);
+  if (!bloodGroup) throw new Error("The donor profile has an invalid blood group.");
   return {
-    async load() { return snapshot; },
-    execute(action) {
-      if (action.type === "create") {
-        snapshot = { ...snapshot, requests: [{ ...action.input, id: crypto.randomUUID(), stage: "submitted", owned: true }, ...snapshot.requests] };
-      } else if (action.type === "profile") {
-        snapshot = { ...snapshot, donor: action.profile };
-      } else if (action.type === "available") {
-        if (action.value && !snapshot.donor.consent) throw new Error("Allow invitations in your donor preferences first.");
-        snapshot = { ...snapshot, donor: { ...snapshot.donor, available: action.value } };
-      } else {
-        if (!snapshot.requests.some(({ id }) => id === action.id)) throw new Error("This demo request could not be found.");
-        snapshot = {
-          ...snapshot,
-          requests: snapshot.requests.map((request) => request.id === action.id ? changeRequest(request, action, snapshot.donor) : request),
-        };
-      }
-      return snapshot;
-    },
+    role: "donor", invitations, history: history.sort((a, b) => b.verified_at.localeCompare(a.verified_at)),
+    impact: impact.sort((a, b) => b.verified_at.localeCompare(a.verified_at)),
+    donor: { name: profile.name, email: profile.email, location: profile.location, bloodGroup,
+      available: profile.available, consent: profile.consent, readyForScreening: profile.ready_for_screening,
+      recognition: profile.recognition, serviceRecord: profile.service_record },
   };
+}
+
+const recentFirst = <T extends BloodRequest>(items: T[]) => items.sort((a, b) => b.updated_at.localeCompare(a.updated_at));
+
+export async function loadCandidates(id: string, signal: AbortSignal) {
+  return api.call<Candidate[]>(`/requests/${id}/candidates`, { token: localDemoToken("hospital"), signal });
+}
+
+export async function executeDemo(actor: DemoActor, action: DemoAction, key: string) {
+  const token = localDemoToken(actor);
+  const post = (path: string, body?: object) => api.call(path, { token, method: "POST", body, key });
+  const put = (path: string, body: object) => api.call(path, { token, method: "PUT", body });
+
+  switch (action.type) {
+    case "create": {
+      const input = action.input;
+      return post("/requests", { hospital_id: input.hospitalId, blood_group_label: apiGroup(input.bloodGroup),
+        component: input.component, urgency: input.urgency, quantity: input.quantity });
+    }
+    case "profile": {
+      const item = action.profile;
+      return put("/me/donor-profile", { name: item.name, email: item.email, location: item.location,
+        blood_group_label: apiGroup(item.bloodGroup), available: item.available, consent: item.consent,
+        ready_for_screening: item.readyForScreening, recognition: item.recognition, service_record: item.serviceRecord });
+    }
+    case "available": return put("/me/availability", { available: action.value });
+    case "verify":
+    case "reject": return post(`/requests/${action.id}/verification`, { decision: action.type });
+    case "cancel": return post(`/requests/${action.id}/cancel`);
+    case "reserve":
+    case "release": return post(`/requests/${action.id}/inventory-check`, { outcome: action.type, unit_id: action.unitId, confirmed: action.type === "reserve" });
+    case "shortage": return post(`/requests/${action.id}/inventory-check`, { outcome: "unavailable" });
+    case "plan": return post(`/requests/${action.id}/plans`);
+    case "approve":
+    case "rejectPlan": return post(`/plans/${action.id}/decision`, { decision: action.type === "approve" ? "approve" : "reject" });
+    case "dispatch": return post(`/plans/${action.id}/dispatch`);
+    case "accept":
+    case "decline": return post(`/invitations/${action.id}/response`, { decision: action.type });
+    case "schedule": return post(`/invitations/${action.id}/appointment`, { appointment: action.appointment });
+    case "eligible":
+    case "ineligible": return post(`/invitations/${action.id}/eligibility`, { decision: action.type });
+    case "collect": return post(`/requests/${action.id}/donations`, { invitation_id: action.invitationId, trace_code: action.traceCode, confirmed: true });
+    case "use": return post(`/requests/${action.id}/utilization`, { unit_id: action.unitId, confirmed: true });
+    case "gratitude": return post(`/requests/${action.id}/gratitude`, { template_id: action.template });
+  }
 }

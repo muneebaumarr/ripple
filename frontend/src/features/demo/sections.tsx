@@ -1,17 +1,14 @@
 import type { ReactNode } from "react";
 import { Badge } from "../../components/ui/Badge";
 import { Card } from "../../components/ui/Card";
-import { hospitals } from "./fixtures";
 import { components, urgencies } from "./models";
-import type { DemoRequest, Stage } from "./models";
+import type { BloodRequest, Stage, Summary } from "./models";
+import { displayGroup } from "./service";
 
 export const stageLabels: Record<Stage, string> = {
-  submitted: "Awaiting verification",
-  verified: "Hospital verified",
-  approved: "Outreach approved",
-  appointed: "Donation accepted",
-  collected: "Collection verified",
-  used: "Use verified",
+  submitted: "Awaiting verification", verified: "Hospital verified", approved: "Outreach approved",
+  appointed: "Donation accepted", collected: "Collection verified", used: "Use verified",
+  rejected: "Request rejected", cancelled: "Request cancelled",
 };
 
 export function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -22,29 +19,27 @@ export function Empty({ children }: { children: ReactNode }) {
   return <p className="text-sm leading-6 text-[#645653]">{children}</p>;
 }
 
-export function hospitalName(id: string) {
-  return hospitals.find((hospital) => hospital.id === id)?.name ?? "Demo hospital";
-}
-
-export function RequestSummary({ request }: { request: DemoRequest }) {
+export function RequestSummary({ request, stage }: { request: Summary; stage: Stage }) {
+  const details = [components[request.component], request.blood_group_label && displayGroup(request.blood_group_label),
+    request.urgency && urgencies[request.urgency]].filter(Boolean);
   return (
     <div className="flex flex-wrap items-start justify-between gap-2">
       <div>
-        <p className="font-extrabold">{hospitalName(request.hospitalId)}</p>
-        <p className="mt-1 text-sm text-[#645653]">{components[request.component]} · {request.bloodGroup} · {urgencies[request.urgency]}</p>
+        <p className="font-extrabold">{request.hospital_name}</p>
+        <p className="mt-1 text-sm text-[#645653]">{details.join(" · ")}</p>
       </div>
-      <Badge tone={request.stage === "used" ? "positive" : "neutral"}>{request.declined ? "Invitation declined" : stageLabels[request.stage]}</Badge>
+      <Badge tone={stage === "used" ? "positive" : "neutral"}>{stageLabels[stage]}</Badge>
     </div>
   );
 }
 
-export function RequestList({ requests, empty, actions }: { requests: readonly DemoRequest[]; empty: string; actions?: (request: DemoRequest) => ReactNode }) {
+export function RequestList<T extends BloodRequest>({ requests, empty, actions }: { requests: readonly T[]; empty: string; actions?: (request: T) => ReactNode }) {
   if (!requests.length) return <Empty>{empty}</Empty>;
   return (
     <ul className="divide-y divide-[#eaded8]">
       {requests.map((request) => (
         <li key={request.id} className="py-4 first:pt-0 last:pb-0">
-          <RequestSummary request={request} />
+          <RequestSummary request={request} stage={request.progress} />
           {actions?.(request)}
         </li>
       ))}

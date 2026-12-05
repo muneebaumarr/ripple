@@ -1,5 +1,7 @@
 ﻿# API contract draft
 
+The [Phase 03 report](phase-03-report.md#implemented-endpoints) describes the implemented contract and extensions for quantity, partial fulfillment, candidate review and appointments. This draft records the original single-unit design.
+
 All paths below are under `/api/v1`. Use JSON, opaque UUID identifiers, UTC timestamps and typed Pydantic enums. Demo identity maps to a server-defined fixture. Hosted identity uses a verified bearer token with server-resolved roles and hospital membership. Client payloads cannot assign roles. Validate enum values, reject unknown keys and bound list sizes. Lists use an opaque cursor and a limit from 1 to 50, default 20.
 
 | Method and path | Actor and scope | Input → success |

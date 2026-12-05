@@ -9,6 +9,8 @@ from pydantic import BaseModel
 from starlette.exceptions import HTTPException
 from starlette.middleware.base import RequestResponseEndpoint
 
+from app.coordination.service import WorkflowError
+
 logger = logging.getLogger(__name__)
 
 
@@ -52,3 +54,8 @@ def configure_errors(app: FastAPI) -> None:
     @app.exception_handler(RequestValidationError)
     async def handle_invalid_request(request: Request, exc: RequestValidationError) -> JSONResponse:
         return error_response(request, 422, "validation_error", "Check the information you entered.")
+
+    @app.exception_handler(WorkflowError)
+    async def handle_workflow_error(request: Request, exc: WorkflowError) -> JSONResponse:
+        headers = {"WWW-Authenticate": "Bearer"} if exc.status == 401 else None
+        return error_response(request, exc.status, exc.code, str(exc), headers)
